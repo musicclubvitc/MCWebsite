@@ -27,7 +27,7 @@ import {
   ChevronRight,
   BookOpen
 } from 'lucide-react';
-import { formatImageUrl } from '../../lib/galleryUtils';
+import { formatImageUrl, toDateInputValue, fromDateInputValue, getTodayDDMMYYYY } from '../../lib/galleryUtils';
 import { sortTenuresDesc, getOrderedTenures } from '../../lib/teamUtils';
 import { getNextLinearId } from '../../lib/idUtils';
 import { ConfirmModal } from '../../components/ConfirmModal';
@@ -1858,7 +1858,7 @@ export const ContentManager = () => {
             title: "New Club Moment",
             album: existingAlbums[0] || "Concerts",
             url: "",
-            date: new Date().getFullYear().toString(),
+            date: getTodayDDMMYYYY(),
             caption: ""
           };
           const nextPhotos = [newPhoto, ...photos];
@@ -2154,13 +2154,23 @@ export const ContentManager = () => {
                           </div>
 
                           <div>
-                            <label style={{ display: 'block', fontSize: '0.75rem', color: '#CBD5E1', marginBottom: '4px' }}>Date / Year</label>
+                            <label style={{ display: 'block', fontSize: '0.75rem', color: '#CBD5E1', marginBottom: '4px' }}>
+                              Date (DD-MM-YYYY) {photo.date ? <span style={{ color: '#38bdf8', fontFamily: 'monospace' }}>• {photo.date}</span> : null}
+                            </label>
                             <input
-                              type="text"
-                              value={photo.date || ''}
-                              onChange={(e) => handleUpdatePhoto(idx, 'date', e.target.value)}
-                              placeholder="e.g. March 2026, Riviera 2k26"
+                              type="date"
+                              required
+                              value={toDateInputValue(photo.date)}
+                              onClick={(e) => {
+                                try {
+                                  if (typeof e.target.showPicker === 'function') {
+                                    e.target.showPicker();
+                                  }
+                                } catch (_) {}
+                              }}
+                              onChange={(e) => handleUpdatePhoto(idx, 'date', fromDateInputValue(e.target.value))}
                               className="input-field"
+                              style={{ colorScheme: 'dark', color: '#ffffff', cursor: 'pointer' }}
                             />
                           </div>
 

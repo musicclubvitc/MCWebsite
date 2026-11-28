@@ -13,7 +13,7 @@ import {
   Sparkles,
   Maximize2
 } from 'lucide-react';
-import { formatImageUrl, getHighResImageUrl } from '../lib/galleryUtils';
+import { formatImageUrl, getHighResImageUrl, parseGalleryDateToTimestamp } from '../lib/galleryUtils';
 
 export const Gallery = ({ setActiveTab }) => {
   const { content } = useContent();
