@@ -42,7 +42,7 @@ export const Gallery = ({ setActiveTab }) => {
         (photo.caption && photo.caption.toLowerCase().includes(q)) ||
         (photo.date && photo.date.toLowerCase().includes(q));
       return matchAlbum && matchSearch;
-    });
+    }).sort((a, b) => parseGalleryDateToTimestamp(b.date) - parseGalleryDateToTimestamp(a.date));
   }, [photos, selectedAlbum, searchQuery]);
 
   // Lightbox keyboard navigation
