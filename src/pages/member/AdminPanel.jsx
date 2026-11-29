@@ -789,10 +789,10 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                             style={{ cursor: 'pointer' }}
                           />
                         </th>
-                        <th style={{ padding: '12px 14px' }}>S.No.</th>
-                        <th style={{ padding: '12px 14px' }}>Booked By</th>
-                        <th style={{ padding: '12px 14px' }}>Slot Date</th>
-                        <th style={{ padding: '12px 14px' }}>Booked On</th>
+                        <th style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>S.No.</th>
+                        <th style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>Booked By</th>
+                        <th style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>Slot Date</th>
+                        <th style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>Booked On</th>
                         <th style={{ padding: '12px 14px' }}>Day</th>
                         <th style={{ padding: '12px 14px' }}>Slot</th>
                         <th style={{ padding: '12px 14px' }}>Mode</th>
@@ -826,14 +826,15 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                               <div style={{ color: '#F8FAFC', fontWeight: 600 }}>{b.bookerName || 'Member'}</div>
                               <div style={{ fontSize: '0.74rem', color: 'var(--blue-sky)', fontFamily: 'monospace' }}>{b.bookerReg || ''}</div>
                             </td>
-                            <td style={{ padding: '12px 14px', color: '#F1F5F9', fontWeight: 600 }}>{deltaInfo.formattedSlotDate}</td>
+                            <td style={{ padding: '12px 14px', color: '#F1F5F9', fontWeight: 600, whiteSpace: 'nowrap' }}>{deltaInfo.formattedSlotDate}</td>
                             <td style={{ padding: '12px 14px' }}>
                               <div
                                 title={deltaInfo.tooltip}
                                 style={{
                                   display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '6px',
+                                  flexDirection: 'column',
+                                  alignItems: 'flex-start',
+                                  gap: '4px',
                                   cursor: 'help'
                                 }}
                               >
@@ -859,7 +860,7 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                                       fontWeight: 700,
                                       whiteSpace: 'nowrap'
                                     }}
-                                    title={`Warning: Booked ${deltaInfo.daysDelta} days in advance (exceeds 3-day limit)`}
+                                    title={`Warning: Booked ${deltaInfo.daysDelta} days in advance (3+ day limit)`}
                                   >
                                     <AlertTriangle style={{ width: '12px', height: '12px' }} />
                                     +{deltaInfo.daysDelta}d
@@ -893,11 +894,11 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                             <td style={{ padding: '12px 14px', textAlign: 'right' }}>
                               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                                 {b.status === 'Pending' && (
-                                  <>
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
                                     <button
                                       onClick={() => updateBookingStatus(b.id, 'Approved')}
                                       className="btn-primary"
-                                      style={{ padding: '4px 10px', fontSize: '0.74rem', background: '#16a34a', borderColor: '#22c55e' }}
+                                      style={{ padding: '4px 10px', fontSize: '0.72rem', background: '#16a34a', borderColor: '#22c55e', width: '100%' }}
                                       title="Approve Booking"
                                     >
                                       Approve
@@ -905,12 +906,12 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                                     <button
                                       onClick={() => updateBookingStatus(b.id, 'Declined')}
                                       className="btn-secondary"
-                                      style={{ padding: '4px 10px', fontSize: '0.74rem', color: '#f87171', borderColor: 'rgba(239,68,68,0.3)' }}
+                                      style={{ padding: '4px 10px', fontSize: '0.72rem', color: '#f87171', borderColor: 'rgba(239,68,68,0.3)', width: '100%' }}
                                       title="Decline Booking"
                                     >
                                       Decline
                                     </button>
-                                  </>
+                                  </div>
                                 )}
                                 <button
                                   onClick={() => setPrintBooking(b)}
