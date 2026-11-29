@@ -10,7 +10,7 @@ import {
   Check
 } from 'lucide-react';
 import { formatImageUrl } from '../../lib/imageUtils';
-import { formatTime12h, parseTime12hParts } from '../../lib/timeUtils';
+import { formatTime12h, parseTime12hParts, getTodayIST, getTomorrowIST } from '../../lib/timeUtils';
 import { InstrumentPrintSlip } from '../../components/InstrumentPrintSlip';
 
 const HOURS_12 = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
@@ -93,16 +93,9 @@ export const MemberInstruments = () => {
     );
   };
 
-  const [borrowDate, setBorrowDate] = useState(() => {
-    const today = new Date();
-    return today.toISOString().split('T')[0];
-  });
+  const [borrowDate, setBorrowDate] = useState(() => getTodayIST());
   const [borrowTime, setBorrowTime] = useState('5:00 PM');
-  const [returnDate, setReturnDate] = useState(() => {
-    const nextDay = new Date();
-    nextDay.setDate(nextDay.getDate() + 1);
-    return nextDay.toISOString().split('T')[0];
-  });
+  const [returnDate, setReturnDate] = useState(() => getTomorrowIST());
   const [returnTime, setReturnTime] = useState('10:00 AM');
   const [purpose, setPurpose] = useState('');
   const [agreedToTerms, setAgreedToTerms] = useState(false);
@@ -659,7 +652,7 @@ export const MemberInstruments = () => {
                   <input
                     type="date"
                     required
-                    min={new Date().toISOString().split('T')[0]}
+                    min={getTodayIST()}
                     value={borrowDate}
                     onChange={(e) => setBorrowDate(e.target.value)}
                     className="input-field"
@@ -683,7 +676,7 @@ export const MemberInstruments = () => {
                   <input
                     type="date"
                     required
-                    min={borrowDate || new Date().toISOString().split('T')[0]}
+                    min={borrowDate || getTodayIST()}
                     value={returnDate}
                     onChange={(e) => setReturnDate(e.target.value)}
                     className="input-field"

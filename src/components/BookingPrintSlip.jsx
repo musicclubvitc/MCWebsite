@@ -1,5 +1,6 @@
 import React from 'react';
 import { Printer, X, Download, ShieldCheck } from 'lucide-react';
+import { toISTDateStr } from '../lib/timeUtils';
 
 /**
  * BookingPrintSlip Component
@@ -39,7 +40,7 @@ export const BookingPrintSlip = ({
   const formatLongDate = (dateVal) => {
     if (!dateVal) return null;
     try {
-      const clean = String(dateVal).includes('T') ? String(dateVal).split('T')[0] : String(dateVal).split(' ')[0];
+      const clean = toISTDateStr(dateVal);
       const parts = clean.split('-').map(Number);
       if (parts.length === 3 && !parts.some(isNaN)) {
         let year, month, day;

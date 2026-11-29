@@ -41,3 +41,57 @@ export const parseTime12hParts = (timeStr, fallback = { hour12: '5', minute: '00
     period: match[3].toUpperCase()
   };
 };
+
+const IST_TIMEZONE = 'Asia/Kolkata';
+
+/**
+ * Returns YYYY-MM-DD in IST (Asia/Kolkata) for a Date object.
+ */
+export const formatDateIST = (dateObj) => {
+  if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: IST_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(dateObj);
+};
+
+/**
+ * Returns today's date (YYYY-MM-DD) in IST (Asia/Kolkata).
+ */
+export const getTodayIST = () => formatDateIST(new Date());
+
+/**
+ * Returns tomorrow's date (YYYY-MM-DD) in IST (Asia/Kolkata).
+ */
+export const getTomorrowIST = () => {
+  const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  return formatDateIST(d);
+};
+
+/**
+ * Converts an ISO timestamp or date string into YYYY-MM-DD in IST.
+ * Date-only strings ("YYYY-MM-DD") are returned unchanged.
+ */
+export const toISTDateStr = (val) => {
+  if (!val) return '';
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const parsed = new Date(s);
+  if (!Number.isNaN(parsed.getTime())) {
+    return formatDateIST(parsed);
+  }
+  return s.includes('T') ? s.split('T')[0] : s.split(' ')[0];
+};
+
+/**
+ * Returns the weekday name (e.g., "Monday") in IST for a YYYY-MM-DD date string.
+ */
+export const getISTWeekday = (dateStr) => {
+  const iso = toISTDateStr(dateStr);
+  if (!iso) return '';
+  const d = new Date(`${iso}T00:00:00+05:30`);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-US', { weekday: 'long', timeZone: IST_TIMEZONE });
+};

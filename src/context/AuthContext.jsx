@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { getNextLinearId } from '../lib/idUtils';
+import { getTodayIST, toISTDateStr, getISTWeekday } from '../lib/timeUtils';
 
 const AuthContext = createContext();
 
@@ -148,7 +149,7 @@ export const AuthProvider = ({ children }) => {
         const formatted = data.map(b => ({
           id: b.id,
           date: b.slot_date,
-          day: new Date(b.slot_date).toLocaleDateString('en-US', { weekday: 'long' }),
+          day: getISTWeekday(b.slot_date),
           timeSlot: b.time_slot,
           bookingMode: b.band_name ? 'Bands' : (b.block_reason ? 'Block' : 'Self'),
           bandName: b.band_name,
@@ -157,9 +158,9 @@ export const AuthProvider = ({ children }) => {
           blockReason: b.block_reason,
           membersInfo: b.members_info,
           status: (b.status === 'Rejected' || b.status === 'Declined') ? 'Declined' : b.status,
-          createdAt: b.created_at?.split('T')[0] || '',
+          createdAt: toISTDateStr(b.created_at),
           createdAtTimestamp: b.created_at || '',
-          approvedAt: b.approved_at ? b.approved_at.split('T')[0] : (b.status === 'Approved' ? (b.created_at?.split('T')[0] || '') : ''),
+          approvedAt: b.approved_at ? toISTDateStr(b.approved_at) : (b.status === 'Approved' ? toISTDateStr(b.created_at) : ''),
           approvedBy: b.approved_by || '',
           approverRole: b.approver_role || ''
         }));
@@ -293,9 +294,9 @@ export const AuthProvider = ({ children }) => {
             requesterClub: meta.requesterClub || '',
             contactNumber: meta.contactNumber || '',
             regNumber: r.booker_reg,
-            createdAt: r.created_at?.split('T')[0] || '',
+            createdAt: toISTDateStr(r.created_at),
             createdAtTimestamp: r.created_at || '',
-            approvedAt: r.status === 'Approved' ? (r.created_at?.split('T')[0] || '') : '',
+            approvedAt: r.status === 'Approved' ? toISTDateStr(r.created_at) : '',
             approvedBy: meta.approvedBy || '',
             approverRole: meta.approverRole || ''
           };
@@ -834,7 +835,7 @@ export const AuthProvider = ({ children }) => {
       ? 'Blocked' 
       : (isAdmin ? (newBooking.status || 'Approved') : 'Pending');
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getTodayIST();
     const isDirectlyApproved = initialStatus === 'Approved';
     const bookingRecord = {
       id: getNextLinearId(bookings, 'BKG', 4),
@@ -888,7 +889,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const updateBookingStatus = async (id, newStatus) => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getTodayIST();
     const isNowApproved = newStatus === 'Approved';
 
     setBookings(prev =>
@@ -1061,7 +1062,7 @@ export const AuthProvider = ({ children }) => {
       requesterClub: (newRequest.requesterClub || '').trim(),
       contactNumber: (newRequest.contactNumber || '').trim(),
       regNumber: user ? user.regNumber : "",
-      createdAt: new Date().toISOString().split('T')[0]
+      createdAt: getTodayIST()
     };
     setInstrumentRequests(prev => [reqRecord, ...prev]);
 
@@ -1100,7 +1101,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const updateInstrumentStatus = async (id, newStatus) => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getTodayIST();
     setInstrumentRequests(prev =>
       prev.map(r => (r.id === id ? {
         ...r,

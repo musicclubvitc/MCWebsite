@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Clock, Plus, Minus, RefreshCw } from 'lucide-react';
+import { getTodayIST, toISTDateStr, getISTWeekday } from '../../lib/timeUtils';
 
 // Fixed time slots (55-min intervals) matching original site
 const TIME_SLOTS = [
@@ -57,7 +58,7 @@ function slotsOverlap(slotA, slotB) {
 
 function normalizeDate(d) {
   if (!d) return '';
-  return d.split('T')[0];
+  return toISTDateStr(d);
 }
 
 // Check real bookings for a given slot on a given date
@@ -113,7 +114,7 @@ const ADMIN_MODES = [
 ];
 
 function todayStr() {
-  return new Date().toISOString().split('T')[0];
+  return getTodayIST();
 }
 
 export const MemberSlot = () => {
@@ -234,7 +235,7 @@ export const MemberSlot = () => {
 
     addBooking({
       date: selectedDate,
-      day: new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' }),
+      day: getISTWeekday(selectedDate),
       timeSlot: timeRange,
       bookingMode,
       bookerName: user?.name || 'Member',

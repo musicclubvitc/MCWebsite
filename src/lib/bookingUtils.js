@@ -1,9 +1,10 @@
 /**
  * Utility helpers for calculating booking date deltas and formatting
  */
+import { toISTDateStr } from './timeUtils';
 
 /**
- * Calculates the delta in days between the slot date and the date the booking was made.
+ * Calculates the delta in days between the slot date and the date the booking was made (in IST).
  *
  * @param {string} slotDateStr - The slot date (format: YYYY-MM-DD or DD-MM-YYYY)
  * @param {string} createdAtStr - The date or timestamp when booking was created
@@ -18,8 +19,8 @@
 export const getBookingDeltaInfo = (slotDateStr, createdAtStr) => {
   const parseDateOnly = (str) => {
     if (!str) return null;
-    const clean = String(str).includes('T') ? String(str).split('T')[0] : String(str).split(' ')[0];
-    const parts = clean.split('-').map(Number);
+    const istDate = toISTDateStr(str);
+    const parts = istDate.split('-').map(Number);
     if (parts.length !== 3 || parts.some(isNaN)) return null;
     if (parts[0] > 1000) {
       return { year: parts[0], month: parts[1], day: parts[2] };
