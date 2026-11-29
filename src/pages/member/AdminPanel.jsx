@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, isUserInBand } from '../../context/AuthContext';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { BookingPrintSlip } from '../../components/BookingPrintSlip';
 import { InstrumentPrintSlip } from '../../components/InstrumentPrintSlip';
@@ -1307,6 +1307,34 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                     <option value="Unverified">Unverified</option>
                   </select>
                 </div>
+                {(() => {
+                  const userBands = (bands || []).filter(b => isUserInBand(b, selectedUser));
+                  return (
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.8rem', color: '#CBD5E1', marginBottom: '4px' }}>Bands Joined</label>
+                      <div
+                        className="input-field"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                          background: 'rgba(255, 255, 255, 0.03)',
+                          cursor: 'default'
+                        }}
+                      >
+                        <span style={{ color: '#F8FAFC', fontWeight: 700 }}>
+                          {userBands.length} {userBands.length === 1 ? 'Band' : 'Bands'}
+                        </span>
+                        {userBands.length > 0 && (
+                          <span style={{ fontSize: '0.76rem', color: 'var(--blue-sky)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {userBands.map(b => b.name).join(', ')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '24px' }}>
