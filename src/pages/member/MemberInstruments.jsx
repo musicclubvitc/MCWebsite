@@ -402,6 +402,35 @@ export const MemberInstruments = () => {
                       <span style={{ color: '#CBD5E1' }}>{req.purpose}</span>
                     </div>
                   </div>
+
+                  {(req.status === 'Approved' || req.status === 'Returned') && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '10px',
+                        padding: '8px 14px',
+                        background: 'rgba(34, 197, 94, 0.08)',
+                        border: '1px solid rgba(34, 197, 94, 0.25)',
+                        borderRadius: '8px',
+                        fontSize: '0.82rem'
+                      }}
+                    >
+                      <div style={{ color: '#CBD5E1' }}>
+                        <span style={{ color: '#94A3B8' }}>Approved By: </span>
+                        <strong style={{ color: '#4ade80' }}>
+                          {req.approvedBy || 'Club Board'} ({req.approverRole || 'Authorized Signatory'})
+                        </strong>
+                      </div>
+                      {(req.approvedAt || req.createdAt) && (
+                        <div style={{ color: '#94A3B8', fontSize: '0.78rem' }}>
+                          Approved on <strong style={{ color: '#CBD5E1' }}>{req.approvedAt || req.createdAt}</strong>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}

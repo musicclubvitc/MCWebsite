@@ -1843,6 +1843,23 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                     </div>
                   </div>
 
+                  {(selectedInstDetails.status === 'Approved' || selectedInstDetails.status === 'Returned') && (
+                    <div style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.28)', padding: '12px 16px', borderRadius: '8px', marginBottom: '24px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', fontSize: '0.86rem' }}>
+                      <div>
+                        <div style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>PERMISSION GRANTED BY</div>
+                        <div style={{ color: '#F8FAFC', fontWeight: 600, marginTop: '2px' }}>{selectedInstDetails.approvedBy || 'Club Board'}</div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>APPROVER ROLE</div>
+                        <div style={{ color: '#4ade80', fontWeight: 600, marginTop: '2px' }}>{selectedInstDetails.approverRole || 'Authorized Signatory'}</div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>APPROVED ON</div>
+                        <div style={{ color: '#CBD5E1', fontWeight: 600, marginTop: '2px' }}>{selectedInstDetails.approvedAt || selectedInstDetails.createdAt || '—'}</div>
+                      </div>
+                    </div>
+                  )}
+
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                     <button
                       onClick={() => setSelectedInstDetails(null)}
