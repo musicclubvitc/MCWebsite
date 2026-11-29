@@ -911,26 +911,42 @@ export const AuthProvider = ({ children }) => {
           if (user?.name) updatePayload.approved_by = user.name;
           if (user?.role) updatePayload.approver_role = user.role;
         }
-        const { error } = await supabase
+        let { error } = await supabase
           .from('slot_bookings')
           .update(updatePayload)
           .eq('id', id);
 
+        // Fallback if approved_at / approved_by / approver_role columns don't exist in schema
+        if (error && isNowApproved) {
+          console.warn("[Supabase] Retrying booking approval with status only:", error.message);
+          const retryRes = await supabase
+            .from('slot_bookings')
+            .update({ status: newStatus })
+            .eq('id', id);
+          error = retryRes.error;
+        }
+
+        // If the DB check constraint rejects 'Declined', fallback to 'Rejected'
+        if (error && newStatus === 'Declined') {
+          console.warn("[Supabase] Retrying booking decline with 'Rejected':", error.message);
+          const fallbackRes = await supabase
+            .from('slot_bookings')
+            .update({ status: 'Rejected' })
+            .eq('id', id);
+          error = fallbackRes.error;
+        }
+
         if (error) {
-          console.warn("[Supabase] Booking status update error:", error.message);
-          // If the DB check constraint rejects 'Declined', fallback to 'Rejected'
-          if (newStatus === 'Declined') {
-            const fallbackRes = await supabase
-              .from('slot_bookings')
-              .update({ ...updatePayload, status: 'Rejected' })
-              .eq('id', id);
-            if (!fallbackRes.error) {
-              console.log("[Supabase] Updated using 'Rejected' constraint fallback");
-            }
-          }
+          console.error("[Supabase] Booking status update failed:", error.message);
+          showToast(`Failed to update booking in database: ${error.message}`, "error");
+          fetchLiveBookings();
+          return;
         }
       } catch (err) {
         console.error("Booking status sync error:", err);
+        showToast("Failed to sync booking status to database", "error");
+        fetchLiveBookings();
+        return;
       }
     }
 

@@ -111,6 +111,9 @@ create table public.slot_bookings (
   members_info jsonb default '[]'::jsonb,
   status text default 'Approved' check (status in ('Approved', 'Blocked', 'Pending', 'Declined', 'Rejected')),
   block_reason text,
+  approved_at timestamptz,
+  approved_by text,
+  approver_role text,
   created_at timestamptz default now(),
   constraint unique_slot_schedule unique (slot_date, time_slot)
 );
