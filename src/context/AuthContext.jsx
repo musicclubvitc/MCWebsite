@@ -769,7 +769,7 @@ export const AuthProvider = ({ children }) => {
             band_id: bandRow.id,
             member_name: name,
             register_number: newBand.registerNumbers?.[i] || '',
-            secret_key: newBand.secretKeys?.[i] || ''
+            secret_key: newBand.secretKeys?.[i] || newBand.memberKeys?.[i] || ''
           }));
           await supabase.from('band_members').insert(membersToInsert);
         }

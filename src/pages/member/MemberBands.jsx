@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 
 export const MemberBands = () => {
-  const { myBands, addBand, user, showToast } = useAuth();
+  const { myBands, addBand, user, allUsers, showToast } = useAuth();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Form State
@@ -64,6 +64,28 @@ export const MemberBands = () => {
     });
   };
 
+  // Resolve a secret key to a valid verified member account
+  const findVerifiedMemberByKey = (rawKey) => {
+    const key = (rawKey || '').trim();
+    if (!key) return null;
+
+    if (user && (user.secretKey === key || user.id === key)) {
+      const isUserVerified = Boolean(user.verified === true || user.verified === 'Verified' || user.isAdmin);
+      if (isUserVerified) {
+        return {
+          name: user.name,
+          regNumber: user.regNumber,
+          secretKey: user.secretKey || user.id
+        };
+      }
+    }
+
+    const matched = (allUsers || []).find(u => u.secretKey === key || u.id === key);
+    if (!matched) return null;
+    const isVerified = matched.verified === 'Verified' || matched.type === 'Admin';
+    return isVerified ? matched : { ...matched, __unverified: true };
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     setFormError('');
@@ -73,26 +95,53 @@ export const MemberBands = () => {
       return;
     }
 
-    const hasEmpty = members.some(m => !m.name.trim() || !m.reg.trim());
+    const hasEmpty = members.some(m => !m.name.trim() || !m.reg.trim() || !m.key.trim());
     if (hasEmpty) {
-      setFormError('Please enter name and register number for all members.');
+      setFormError('Please enter name, register number, and secret key for all members.');
       return;
     }
 
+    // Validate every member's secret key maps to a valid verified member account
+    for (let i = 0; i < members.length; i++) {
+      const m = members[i];
+      const matched = findVerifiedMemberByKey(m.key);
+      if (!matched) {
+        setFormError(`Member ${i + 1} (${m.name.trim()}): Secret key does not match any club member account.`);
+        return;
+      }
+      if (matched.__unverified) {
+        setFormError(`Member ${i + 1} (${matched.name}): This member account is not yet verified by an admin.`);
+        return;
+      }
+      if (matched.regNumber && m.reg.trim().toUpperCase() !== matched.regNumber.trim().toUpperCase()) {
+        setFormError(`Member ${i + 1}: Register number (${m.reg.trim()}) does not match the verified account for this secret key (${matched.regNumber}).`);
+        return;
+      }
+    }
+
+    const resolvedMembers = members.map(m => {
+      const matched = findVerifiedMemberByKey(m.key);
+      return {
+        name: m.name.trim(),
+        reg: m.reg.trim().toUpperCase(),
+        key: matched?.secretKey || m.key.trim()
+      };
+    });
+
     addBand({
-      name: bandName,
+      name: bandName.trim(),
       genre: 'Official Lineup',
-      leader: creatorMode === 'Self' ? (user ? user.name : members[0].name) : members[0].name,
-      madeBy: user?.name || members[0]?.name || 'Club Member',
+      leader: creatorMode === 'Self' ? (user ? user.name : resolvedMembers[0].name) : resolvedMembers[0].name,
+      madeBy: user?.name || resolvedMembers[0]?.name || 'Club Member',
       memberCount: memberCount,
-      memberNames: members.map(m => m.name),
-      registerNumbers: members.map(m => m.reg),
-      memberKeys: members.map(m => m.key)
+      members: resolvedMembers,
+      memberNames: resolvedMembers.map(m => m.name),
+      registerNumbers: resolvedMembers.map(m => m.reg),
+      secretKeys: resolvedMembers.map(m => m.key)
     });
 
     setBandName('');
     setIsModalOpen(false);
-    showToast(`Band "${bandName}" formed successfully!`);
   };
 
   return (
@@ -440,11 +489,12 @@ export const MemberBands = () => {
 
                     <div>
                       <label style={{ display: 'block', fontSize: '0.72rem', color: '#94A3B8', marginBottom: '4px' }}>
-                        Member {idx + 1} key
+                        Member {idx + 1} key *
                       </label>
                       <input
                         type="text"
-                        placeholder={`Member ${idx + 1} key`}
+                        required
+                        placeholder={`Member ${idx + 1} secret key`}
                         value={m.key}
                         onChange={(e) => handleMemberFieldChange(idx, 'key', e.target.value)}
                         className="input-field"
