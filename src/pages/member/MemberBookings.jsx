@@ -307,6 +307,22 @@ export const MemberBookings = () => {
                     <span style={{ color: '#94A3B8' }}>Booked By:</span>
                     <span style={{ color: '#F1F5F9', fontWeight: 600 }}>{selectedBooking.bookerName || user?.name || 'Member'}</span>
                   </div>
+                  {selectedBooking.status === 'Approved' && (
+                    <>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                        <span style={{ color: '#94A3B8' }}>Approved By:</span>
+                        <span style={{ color: '#4ade80', fontWeight: 600, textAlign: 'right' }}>
+                          {selectedBooking.approvedBy || 'Club Board'} ({selectedBooking.approverRole || 'Authorized Signatory'})
+                        </span>
+                      </div>
+                      {(selectedBooking.approvedAt || selectedBooking.createdAt) && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span style={{ color: '#94A3B8' }}>Approved On:</span>
+                          <span style={{ color: '#CBD5E1' }}>{selectedBooking.approvedAt || selectedBooking.createdAt}</span>
+                        </div>
+                      )}
+                    </>
+                  )}
                   {selectedBooking.status === 'Blocked' && selectedBooking.blockReason && (
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: '#fbbf24' }}>Reason:</span>

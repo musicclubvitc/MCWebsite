@@ -27,7 +27,7 @@ export const MemberBands = () => {
   const [formError, setFormError] = useState('');
 
   const handleMemberCountChange = (count) => {
-    const num = Math.max(1, Math.min(12, parseInt(count) || 1));
+    const num = Math.max(3, Math.min(9, parseInt(count, 10) || 3));
     setMemberCount(num);
 
     setMembers(prev => {
@@ -92,6 +92,11 @@ export const MemberBands = () => {
 
     if (!bandName.trim()) {
       setFormError('Please enter a band name.');
+      return;
+    }
+
+    if (members.length < 3 || members.length > 9) {
+      setFormError('A band must have between 3 and 9 members.');
       return;
     }
 
@@ -360,12 +365,12 @@ export const MemberBands = () => {
               {/* Member Count */}
               <div>
                 <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#CBD5E1', marginBottom: '6px' }}>
-                  How many members you want to add in band ?
+                  How many members you want to add in band? (3–9)
                 </label>
                 <input
                   type="number"
-                  min="1"
-                  max="12"
+                  min="3"
+                  max="9"
                   value={memberCount}
                   onChange={(e) => handleMemberCountChange(e.target.value)}
                   className="input-field"

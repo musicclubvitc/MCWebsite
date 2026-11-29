@@ -545,6 +545,23 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                 </div>
               )}
 
+              {selectedBookingDetails.status === 'Approved' && (
+                <div style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.28)', padding: '12px 16px', borderRadius: '8px', marginBottom: '20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', fontSize: '0.86rem' }}>
+                  <div>
+                    <div style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>PERMISSION GRANTED BY</div>
+                    <div style={{ color: '#F8FAFC', fontWeight: 600, marginTop: '2px' }}>{selectedBookingDetails.approvedBy || 'Club Board'}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>APPROVER ROLE</div>
+                    <div style={{ color: '#4ade80', fontWeight: 600, marginTop: '2px' }}>{selectedBookingDetails.approverRole || 'Authorized Signatory'}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 700, textTransform: 'uppercase' }}>APPROVED ON</div>
+                    <div style={{ color: '#CBD5E1', fontWeight: 600, marginTop: '2px' }}>{selectedBookingDetails.approvedAt || selectedBookingDetails.createdAt || '—'}</div>
+                  </div>
+                </div>
+              )}
+
               <p style={{ color: '#94A3B8', fontSize: '0.88rem', marginBottom: '12px' }}>
                 Following members details for the booking:
               </p>
