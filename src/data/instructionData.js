@@ -91,8 +91,8 @@ export const DEFAULT_INSTRUCTIONS = {
         },
         {
           num: "04",
-          title: "Spam & Inbox Verification",
-          desc: "Check your Outlook inbox for the confirmation email. If not visible immediately, check the Junk/Spam folder."
+          title: "Gmail & Spam Verification",
+          desc: "Check your VIT Gmail inbox (and Spam/Promotions folder) for the confirmation email, open the link in your browser, and wait for admin approval."
         },
         {
           num: "05",

@@ -8,6 +8,7 @@ export const AuthModal = ({ isOpen, onClose }) => {
   const { 
     loginWithCredentials, 
     sendPasswordResetEmail, 
+    resendConfirmationEmail,
     updateUserPassword, 
     isRecoveryMode, 
     setIsRecoveryMode 
@@ -33,6 +34,8 @@ export const AuthModal = ({ isOpen, onClose }) => {
   const [error, setError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [needsEmailResend, setNeedsEmailResend] = useState(false);
+  const [isResendingEmail, setIsResendingEmail] = useState(false);
 
   // Sync mode if arriving via a recovery email link
   useEffect(() => {
@@ -53,6 +56,7 @@ export const AuthModal = ({ isOpen, onClose }) => {
     e.preventDefault();
     setError('');
     setInfoMessage('');
+    setNeedsEmailResend(false);
 
     const isSignUp = mode === 'signup';
 
@@ -72,15 +76,18 @@ export const AuthModal = ({ isOpen, onClose }) => {
       const res = await loginWithCredentials({ ...formData, role: 'Core', isSignUp });
       if (res?.error) {
         setError(res.error);
+        if (res?.code === 'email_not_confirmed' || /not confirmed/i.test(res.error)) {
+          setNeedsEmailResend(true);
+        }
         setIsLoading(false);
         return;
       }
       if (res?.pendingApproval) {
-        setInfoMessage('Account created! Your account is pending admin approval before you can log in.');
+        setInfoMessage('Account created! Please check your VIT Gmail inbox (and Spam folder) to confirm your email, then wait for admin approval.');
         setIsLoading(false);
         setTimeout(() => {
           setMode('login');
-          setInfoMessage('Please wait for a board administrator to verify your account.');
+          setInfoMessage('Check your VIT Gmail to confirm your email, then wait for a board administrator to verify your account.');
         }, 3000);
         return;
       }
@@ -108,7 +115,7 @@ export const AuthModal = ({ isOpen, onClose }) => {
       if (res?.error) {
         setError(res.error);
       } else {
-        setInfoMessage(`Password reset link automatically sent to ${formData.email}! Please check your Outlook inbox and spam folder.`);
+        setInfoMessage(`Password reset link automatically sent to ${formData.email}! Please check your VIT Gmail inbox and Spam folder.`);
       }
     } catch (err) {
       setError(err.message || 'Failed to dispatch password reset email.');
@@ -240,12 +247,41 @@ export const AuthModal = ({ isOpen, onClose }) => {
             fontSize: '0.84rem',
             marginBottom: '14px',
             display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
+            flexDirection: 'column',
+            gap: '10px',
             lineHeight: '1.4'
           }}>
-            <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
-            <span>{error}</span>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-400" style={{ marginTop: '2px' }} />
+              <span>{error}</span>
+            </div>
+            {needsEmailResend && mode === 'login' && (
+              <button
+                type="button"
+                disabled={isResendingEmail}
+                onClick={async () => {
+                  setIsResendingEmail(true);
+                  const res = await resendConfirmationEmail(formData.email);
+                  setIsResendingEmail(false);
+                  if (!res?.error) {
+                    setError('');
+                    setNeedsEmailResend(false);
+                    setInfoMessage(`Fresh confirmation email sent to ${formData.email}! Check your VIT Gmail inbox & Spam folder, and open the link directly in your browser.`);
+                  }
+                }}
+                className="btn-ghost"
+                style={{
+                  alignSelf: 'flex-start',
+                  fontSize: '0.78rem',
+                  padding: '6px 12px',
+                  borderColor: 'rgba(248, 113, 113, 0.5)',
+                  color: '#fecaca'
+                }}
+              >
+                <Mail className="w-3.5 h-3.5" />
+                {isResendingEmail ? 'Sending...' : 'Resend Confirmation Email'}
+              </button>
+            )}
           </div>
         )}
 

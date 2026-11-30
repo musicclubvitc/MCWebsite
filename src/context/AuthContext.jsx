@@ -365,6 +365,20 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
 
+    // Surface any Supabase auth redirect error (e.g. expired or already-used confirmation link)
+    if (typeof window !== 'undefined') {
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const queryParams = new URLSearchParams(window.location.search);
+      const authErrorDesc = hashParams.get('error_description') || queryParams.get('error_description');
+      if (authErrorDesc) {
+        const cleanMsg = decodeURIComponent(authErrorDesc).replace(/\+/g, ' ');
+        const friendlyMsg = /expired|invalid/i.test(cleanMsg)
+          ? 'Email confirmation link expired or already used. Open Member Login and click "Resend Confirmation Email" to get a new link.'
+          : cleanMsg;
+        showToast(friendlyMsg, 'error');
+      }
+    }
+
     // Load user session
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
@@ -607,14 +621,27 @@ export const AuthProvider = ({ children }) => {
           setUser(null);
           localStorage.removeItem("vitc_music_user");
 
-          showToast("Account created! Your account is pending admin approval before you can log in.", "info");
+          showToast("Account created! Check your VIT Gmail (including Spam) to confirm your email, then wait for admin approval.", "info");
           return { success: true, pendingApproval: true };
         } else {
           const { data, error } = await supabase.auth.signInWithPassword({
             email: userData.email,
             password: userData.password
           });
-          if (error) throw error;
+          if (error) {
+            const rawMsg = error.message || '';
+            if (/email not confirmed/i.test(rawMsg)) {
+              const confirmMsg = "Email not confirmed yet. Check your VIT Gmail inbox (and Spam/Promotions) — if you already clicked the link or it expired, click 'Resend Confirmation Email' below and open the new link in your browser.";
+              showToast(confirmMsg, "error");
+              return { error: confirmMsg, code: 'email_not_confirmed' };
+            }
+            if (/invalid login credentials/i.test(rawMsg)) {
+              const credsMsg = "Invalid email or password. Make sure you confirmed your email in VIT Gmail and your account is approved by an admin.";
+              showToast(credsMsg, "error");
+              return { error: credsMsg };
+            }
+            throw error;
+          }
 
           // Check if user is verified in profiles table
           let profile = null;
@@ -731,7 +758,7 @@ export const AuthProvider = ({ children }) => {
           redirectTo: redirectOrigin
         });
         if (error) throw error;
-        showToast("Password reset link sent! Check your inbox.", "info");
+        showToast("Password reset link sent! Check your VIT Gmail inbox & Spam folder.", "info");
         return { success: true };
       } catch (err) {
         console.error("Password reset error:", err);
@@ -740,6 +767,36 @@ export const AuthProvider = ({ children }) => {
       }
     } else {
       const offlineMsg = "Supabase is not configured. Password reset is only available when connected to database.";
+      showToast(offlineMsg, "error");
+      return { error: offlineMsg };
+    }
+  };
+
+  const resendConfirmationEmail = async (email) => {
+    if (!email || !email.trim()) {
+      const msg = "Please enter your registered VIT Gmail address first.";
+      showToast(msg, "error");
+      return { error: msg };
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const redirectOrigin = typeof window !== 'undefined' ? `${window.location.origin}/` : undefined;
+        const { error } = await supabase.auth.resend({
+          type: 'signup',
+          email: email.trim(),
+          options: { emailRedirectTo: redirectOrigin }
+        });
+        if (error) throw error;
+        showToast("Confirmation email resent! Check your VIT Gmail inbox & Spam folder.", "info");
+        return { success: true };
+      } catch (err) {
+        console.error("Resend confirmation error:", err);
+        showToast(err.message || "Failed to resend confirmation email", "error");
+        return { error: err.message || "Failed to resend confirmation email" };
+      }
+    } else {
+      const offlineMsg = "Supabase is not configured.";
       showToast(offlineMsg, "error");
       return { error: offlineMsg };
     }
@@ -1449,6 +1506,7 @@ export const AuthProvider = ({ children }) => {
         isRecoveryMode,
         setIsRecoveryMode,
         sendPasswordResetEmail,
+        resendConfirmationEmail,
         updateUserPassword,
         refreshAllLiveData,
         refreshLiveBookings: fetchLiveBookings
