@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { getNextLinearId } from '../lib/idUtils';
 import { getTodayIST, toISTDateStr, getISTWeekday } from '../lib/timeUtils';
-import { parseInstrumentsList, packProfileMeta, unpackProfileMeta, normalizeClubRole } from '../lib/profileUtils';
+import { parseInstrumentsList, packInstrumentWithMeta, unpackProfileMeta, normalizeClubRole } from '../lib/profileUtils';
 
 const AuthContext = createContext();
 
@@ -593,25 +593,14 @@ export const AuthProvider = ({ children }) => {
                 name: userData.name,
                 reg_number: userData.regNumber,
                 role: 'Core',
-                instrument: parseInstrumentsList(userData.instruments || userData.instrument).join(', ')
+                instrument: packInstrumentWithMeta(userData.instruments || userData.instrument, {
+                  areaOfInterest: userData.areaOfInterest || '',
+                  contactNumber: userData.contactNumber || ''
+                })
               }
             }
           });
           if (error) throw error;
-
-          // If areaOfInterest or contactNumber were provided on sign up, persist them onto the newly created profile row
-          if ((userData.areaOfInterest || userData.contactNumber) && userData.email) {
-            const metaStr = packProfileMeta({
-              areaOfInterest: userData.areaOfInterest || '',
-              contactNumber: userData.contactNumber || ''
-            });
-            if (metaStr) {
-              await supabase
-                .from('profiles')
-                .update({ year_of_study: metaStr })
-                .eq('email', userData.email);
-            }
-          }
 
           // Ensure unverified user is logged out immediately so they cannot enter portal
           await supabase.auth.signOut();
@@ -1259,8 +1248,7 @@ export const AuthProvider = ({ children }) => {
             email: normalizedUser.email,
             reg_number: normalizedUser.regNumber,
             role: nextRole,
-            instrument: nextInstrumentStr,
-            year_of_study: packProfileMeta({
+            instrument: packInstrumentWithMeta(nextInstruments, {
               areaOfInterest: normalizedUser.areaOfInterest,
               contactNumber: normalizedUser.contactNumber
             }),
@@ -1318,8 +1306,10 @@ export const AuthProvider = ({ children }) => {
         const { error } = await supabase
           .from('profiles')
           .update({
-            instrument: nextInstrumentStr,
-            year_of_study: packProfileMeta({ areaOfInterest: nextArea, contactNumber: nextContact })
+            instrument: packInstrumentWithMeta(nextInstruments, {
+              areaOfInterest: nextArea,
+              contactNumber: nextContact
+            })
           })
           .eq('id', user.id);
 
