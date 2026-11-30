@@ -18,8 +18,7 @@ export const MemberDirectory = () => {
 
   const verifiedMembers = useMemo(() => {
     return (allUsers || [])
-      .filter(u => u.verified === 'Verified' || u.type === 'Admin')
-      .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      .filter(u => u.verified === 'Verified' || u.type === 'Admin');
   }, [allUsers]);
 
   const filteredMembers = useMemo(() => {
