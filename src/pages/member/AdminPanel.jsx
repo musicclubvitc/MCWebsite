@@ -29,7 +29,9 @@ import {
   Search,
   Filter,
   Edit3,
-  AlertTriangle
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { getBookingDeltaInfo } from '../../lib/bookingUtils';
 import { formatImageUrl } from '../../lib/imageUtils';
@@ -142,6 +144,7 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
   const [isRefreshingBookings, setIsRefreshingBookings] = useState(false);
   const [selectedBookingDetails, setSelectedBookingDetails] = useState(null);
   const [selectedInstDetails, setSelectedInstDetails] = useState(null);
+  const [showUserBandsExpanded, setShowUserBandsExpanded] = useState(false);
   const [printBooking, setPrintBooking] = useState(null);
   const [printInstRequest, setPrintInstRequest] = useState(null);
   const [confirmState, setConfirmState] = useState(null);
@@ -985,10 +988,18 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
           {selectedBand ? (
             /* Band Edit Details View */
             <div className="glass-panel" style={{ padding: '32px', backgroundColor: 'rgba(15,23,42,0.95)', border: '1.5px solid var(--blue-border)', borderRadius: '16px' }}>
-              <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                <h2 className="font-display font-bold text-2xl" style={{ color: '#F8FAFC' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
+                <button
+                  onClick={() => setSelectedBand(null)}
+                  className="btn-ghost"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 14px', fontSize: '0.84rem' }}
+                >
+                  <ChevronLeft className="w-4 h-4" /> Back
+                </button>
+                <h2 className="font-display font-bold text-2xl" style={{ color: '#F8FAFC', margin: 0, textAlign: 'center', flex: '1 1 auto' }}>
                   DETAILS OF BAND "{(selectedBand.name || '').toUpperCase()}"
                 </h2>
+                <div style={{ width: '76px' }} />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
@@ -1062,29 +1073,39 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                 ))}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                 <button
-                  onClick={handleUpdateBand}
-                  className="btn-primary"
-                  style={{ borderRadius: '20px', padding: '8px 24px' }}
-                >
-                  Update Band
-                </button>
-
-                <button
-                  onClick={handleAddBandMember}
+                  onClick={() => setSelectedBand(null)}
                   className="btn-ghost"
-                  style={{ borderRadius: '20px', padding: '8px 24px', borderColor: 'var(--blue-border)' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
-                  Add Member
+                  <ChevronLeft className="w-4 h-4" /> Back
                 </button>
 
-                <button
-                  onClick={() => handleDeleteBand(selectedBand.id)}
-                  style={{ background: 'transparent', border: '1px solid #ef4444', color: '#ef4444', padding: '8px 24px', borderRadius: '20px', cursor: 'pointer', fontWeight: 600 }}
-                >
-                  Delete Band
-                </button>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <button
+                    onClick={handleUpdateBand}
+                    className="btn-primary"
+                    style={{ borderRadius: '20px', padding: '8px 24px' }}
+                  >
+                    Update Band
+                  </button>
+
+                  <button
+                    onClick={handleAddBandMember}
+                    className="btn-ghost"
+                    style={{ borderRadius: '20px', padding: '8px 24px', borderColor: 'var(--blue-border)' }}
+                  >
+                    Add Member
+                  </button>
+
+                  <button
+                    onClick={() => handleDeleteBand(selectedBand.id)}
+                    style={{ background: 'transparent', border: '1px solid #ef4444', color: '#ef4444', padding: '8px 24px', borderRadius: '20px', cursor: 'pointer', fontWeight: 600 }}
+                  >
+                    Delete Band
+                  </button>
+                </div>
               </div>
 
             </div>
@@ -1232,10 +1253,18 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
           {selectedUser ? (
             /* Member Edit Details View */
             <div className="glass-panel" style={{ padding: '32px', backgroundColor: 'rgba(15,23,42,0.95)', border: '1.5px solid var(--blue-border)', borderRadius: '16px' }}>
-              <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                <h2 className="font-display font-bold text-2xl" style={{ color: '#F8FAFC' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
+                <button
+                  onClick={() => { setSelectedUser(null); setShowUserBandsExpanded(false); }}
+                  className="btn-ghost"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 14px', fontSize: '0.84rem' }}
+                >
+                  <ChevronLeft className="w-4 h-4" /> Back
+                </button>
+                <h2 className="font-display font-bold text-2xl" style={{ color: '#F8FAFC', margin: 0, textAlign: 'center', flex: '1 1 auto' }}>
                   EDIT MEMBER "{selectedUser.name.toUpperCase()}"
                 </h2>
+                <div style={{ width: '76px' }} />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '20px' }}>
@@ -1312,7 +1341,9 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                   return (
                     <div>
                       <label style={{ display: 'block', fontSize: '0.8rem', color: '#CBD5E1', marginBottom: '4px' }}>Bands Joined</label>
-                      <div
+                      <button
+                        type="button"
+                        onClick={() => userBands.length > 0 && setShowUserBandsExpanded(v => !v)}
                         className="input-field"
                         style={{
                           display: 'flex',
@@ -1320,37 +1351,96 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                           justifyContent: 'space-between',
                           gap: '8px',
                           background: 'rgba(255, 255, 255, 0.03)',
-                          cursor: 'default'
+                          cursor: userBands.length > 0 ? 'pointer' : 'default',
+                          textAlign: 'left',
+                          borderColor: showUserBandsExpanded ? 'var(--blue-sky)' : undefined
                         }}
+                        title={userBands.length > 0 ? 'Click to view all joined bands' : ''}
                       >
-                        <span style={{ color: '#F8FAFC', fontWeight: 700 }}>
+                        <span style={{ color: '#F8FAFC', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}>
                           {userBands.length} {userBands.length === 1 ? 'Band' : 'Bands'}
                         </span>
                         {userBands.length > 0 && (
-                          <span style={{ fontSize: '0.76rem', color: 'var(--blue-sky)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {userBands.map(b => b.name).join(', ')}
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem', color: 'var(--blue-sky)', whiteSpace: 'nowrap' }}>
+                            {showUserBandsExpanded ? 'Hide' : 'View All'}
+                            {showUserBandsExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                           </span>
                         )}
-                      </div>
+                      </button>
                     </div>
                   );
                 })()}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '24px' }}>
+              {(() => {
+                const userBands = (bands || []).filter(b => isUserInBand(b, selectedUser));
+                if (!showUserBandsExpanded || userBands.length === 0) return null;
+                return (
+                  <div
+                    style={{
+                      marginBottom: '22px',
+                      padding: '16px',
+                      borderRadius: '12px',
+                      background: 'rgba(15, 23, 42, 0.7)',
+                      border: '1px solid var(--blue-border)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--blue-sky)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                        Bands Joined by {selectedUser.name} ({userBands.length})
+                      </span>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '10px' }}>
+                      {userBands.map((b, bIdx) => (
+                        <div
+                          key={b.id || bIdx}
+                          style={{
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            background: 'rgba(255, 255, 255, 0.03)',
+                            border: '1px solid rgba(56, 189, 248, 0.2)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '3px'
+                          }}
+                        >
+                          <div style={{ fontWeight: 700, color: '#F8FAFC', fontSize: '0.88rem' }}>{b.name}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--blue-sky)' }}>
+                            {b.genre || 'Official Lineup'}
+                          </div>
+                          <div style={{ fontSize: '0.74rem', color: '#94A3B8' }}>
+                            Leader: {b.madeBy || b.leader || '—'} • {(b.members?.length || b.memberNames?.length || b.memberCount || 0)} members
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '24px', flexWrap: 'wrap', gap: '10px' }}>
                 <button
-                  onClick={handleUpdateUser}
-                  className="btn-primary"
-                  style={{ borderRadius: '20px', padding: '8px 24px' }}
+                  onClick={() => { setSelectedUser(null); setShowUserBandsExpanded(false); }}
+                  className="btn-ghost"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
-                  Save Profile
+                  <ChevronLeft className="w-4 h-4" /> Back
                 </button>
-                <button
-                  onClick={() => handleDeleteUser(selectedUser.id)}
-                  style={{ background: 'transparent', border: '1px solid #ef4444', color: '#ef4444', padding: '8px 24px', borderRadius: '20px', cursor: 'pointer', fontWeight: 600 }}
-                >
-                  Delete Member
-                </button>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <button
+                    onClick={handleUpdateUser}
+                    className="btn-primary"
+                    style={{ borderRadius: '20px', padding: '8px 24px' }}
+                  >
+                    Save Profile
+                  </button>
+                  <button
+                    onClick={() => handleDeleteUser(selectedUser.id)}
+                    style={{ background: 'transparent', border: '1px solid #ef4444', color: '#ef4444', padding: '8px 24px', borderRadius: '20px', cursor: 'pointer', fontWeight: 600 }}
+                  >
+                    Delete Member
+                  </button>
+                </div>
               </div>
             </div>
           ) : (
