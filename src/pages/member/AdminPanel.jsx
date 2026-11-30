@@ -988,18 +988,10 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
           {selectedBand ? (
             /* Band Edit Details View */
             <div className="glass-panel" style={{ padding: '32px', backgroundColor: 'rgba(15,23,42,0.95)', border: '1.5px solid var(--blue-border)', borderRadius: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
-                <button
-                  onClick={() => setSelectedBand(null)}
-                  className="btn-ghost"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 14px', fontSize: '0.84rem' }}
-                >
-                  <ChevronLeft className="w-4 h-4" /> Back
-                </button>
-                <h2 className="font-display font-bold text-2xl" style={{ color: '#F8FAFC', margin: 0, textAlign: 'center', flex: '1 1 auto' }}>
+              <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+                <h2 className="font-display font-bold text-2xl" style={{ color: '#F8FAFC', margin: 0 }}>
                   DETAILS OF BAND "{(selectedBand.name || '').toUpperCase()}"
                 </h2>
-                <div style={{ width: '76px' }} />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
@@ -1253,18 +1245,10 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
           {selectedUser ? (
             /* Member Edit Details View */
             <div className="glass-panel" style={{ padding: '32px', backgroundColor: 'rgba(15,23,42,0.95)', border: '1.5px solid var(--blue-border)', borderRadius: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
-                <button
-                  onClick={() => { setSelectedUser(null); setShowUserBandsExpanded(false); }}
-                  className="btn-ghost"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 14px', fontSize: '0.84rem' }}
-                >
-                  <ChevronLeft className="w-4 h-4" /> Back
-                </button>
-                <h2 className="font-display font-bold text-2xl" style={{ color: '#F8FAFC', margin: 0, textAlign: 'center', flex: '1 1 auto' }}>
+              <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+                <h2 className="font-display font-bold text-2xl" style={{ color: '#F8FAFC', margin: 0 }}>
                   EDIT MEMBER "{selectedUser.name.toUpperCase()}"
                 </h2>
-                <div style={{ width: '76px' }} />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '20px' }}>
