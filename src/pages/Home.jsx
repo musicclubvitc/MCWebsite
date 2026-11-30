@@ -132,13 +132,13 @@ export const Home = ({ setActiveTab, onOpenAuthModal }) => {
           <div 
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
               alignItems: 'center',
               gap: '40px'
             }}
           >
             {/* Left Column */}
-            <div style={{ textAlign: 'center' }}>
+            <div style={{ textAlign: 'center', minWidth: 0 }}>
 
               <h1 
                 className="hero-stylized-title"
@@ -273,21 +273,21 @@ export const Home = ({ setActiveTab, onOpenAuthModal }) => {
         <div 
           className="glass-panel"
           style={{
-            padding: 'clamp(24px, 4vw, 44px)',
+            padding: 'clamp(18px, 4vw, 44px)',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: '36px',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
+            gap: 'clamp(20px, 4vw, 36px)',
             alignItems: 'center'
           }}
         >
-          <div>
+          <div style={{ minWidth: 0 }}>
             {about.image ? (
               <img 
                 src={formatImageUrl(about.image)} 
                 alt="About Music Club VITCC"
                 style={{
                   width: '100%',
-                  height: '340px',
+                  height: 'clamp(220px, 45vw, 340px)',
                   objectFit: 'cover',
                   borderRadius: '14px',
                   border: '1px solid var(--blue-border)'
@@ -297,7 +297,7 @@ export const Home = ({ setActiveTab, onOpenAuthModal }) => {
               <div
                 style={{
                   width: '100%',
-                  height: '340px',
+                  height: 'clamp(220px, 45vw, 340px)',
                   borderRadius: '14px',
                   border: '1px dashed var(--blue-border)',
                   background: 'rgba(15, 23, 42, 0.5)',
@@ -315,8 +315,8 @@ export const Home = ({ setActiveTab, onOpenAuthModal }) => {
             )}
           </div>
 
-          <div>
-            <div className="badge-sky" style={{ marginBottom: '10px' }}>
+          <div style={{ minWidth: 0 }}>
+            <div className="badge-sky" style={{ marginBottom: '10px', maxWidth: '100%' }}>
               <Music className="w-3.5 h-3.5" />
               ABOUT THE CLUB
             </div>

@@ -71,6 +71,7 @@ body {
   background-image: radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.08) 0%, transparent 60%);
   background-attachment: fixed;
   overflow-x: hidden;
+  overflow-wrap: break-word;
   line-height: 1.6;
 }
 
@@ -110,7 +111,11 @@ body {
   border: 1px solid var(--blue-border);
   border-radius: 14px;
   box-shadow: var(--shadow-card);
+  max-width: 100%;
   transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.glass-panel > * {
+  min-width: 0;
 }
 
 .glass-panel-hover:hover {
