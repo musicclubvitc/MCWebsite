@@ -1,17 +1,48 @@
-import React from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useContent } from '../../context/ContentContext';
+import { DEFAULT_MEMBER_INSTRUMENTS, parseInstrumentsList, normalizeClubRole } from '../../lib/profileUtils';
 import { 
-  User, 
   Disc, 
   Clock, 
   Guitar, 
   Copy, 
-  Calendar, 
-  Key
+  Key,
+  Edit3,
+  Check,
+  X,
+  Save
 } from 'lucide-react';
 
 export const MemberProfile = ({ setActiveMemberSubTab }) => {
-  const { user, myBands, myBookings, myInstrumentRequests, showToast } = useAuth();
+  const { user, myBands, myBookings, myInstrumentRequests, updateOwnProfile, showToast } = useAuth();
+  const { content } = useContent();
+
+  const instrumentOptions = useMemo(() => {
+    const configured = content?.memberInstrumentOptions;
+    return Array.isArray(configured) && configured.length > 0 ? configured : DEFAULT_MEMBER_INSTRUMENTS;
+  }, [content?.memberInstrumentOptions]);
+
+  const userInstruments = useMemo(() => {
+    if (!user) return [];
+    return user.instruments && user.instruments.length > 0
+      ? user.instruments
+      : parseInstrumentsList(user.instrument);
+  }, [user]);
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [editInstruments, setEditInstruments] = useState(userInstruments);
+  const [editAreaOfInterest, setEditAreaOfInterest] = useState(user?.areaOfInterest || '');
+  const [editContactNumber, setEditContactNumber] = useState(user?.contactNumber || '');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isEditing && user) {
+      setEditInstruments(userInstruments);
+      setEditAreaOfInterest(user.areaOfInterest || '');
+      setEditContactNumber(user.contactNumber || '');
+    }
+  }, [user, userInstruments, isEditing]);
 
   if (!user) return null;
 
@@ -19,6 +50,28 @@ export const MemberProfile = ({ setActiveMemberSubTab }) => {
     navigator.clipboard.writeText(val);
     showToast(`${label} copied to clipboard!`);
   };
+
+  const toggleInstrument = (inst) => {
+    setEditInstruments(prev =>
+      prev.includes(inst) ? prev.filter(item => item !== inst) : [...prev, inst]
+    );
+  };
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    const res = await updateOwnProfile({
+      instruments: editInstruments,
+      areaOfInterest: editAreaOfInterest,
+      contactNumber: editContactNumber
+    });
+    setSaving(false);
+    if (res?.success) {
+      setIsEditing(false);
+    }
+  };
+
+  const roleDisplay = normalizeClubRole(user.role);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
@@ -31,7 +84,7 @@ export const MemberProfile = ({ setActiveMemberSubTab }) => {
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
           gap: '32px',
-          alignItems: 'center',
+          alignItems: 'start',
           backgroundColor: 'rgba(15, 23, 42, 0.9)'
         }}
       >
@@ -41,20 +94,30 @@ export const MemberProfile = ({ setActiveMemberSubTab }) => {
             {user.name}
           </h2>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="badge-sky">{user.role}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span className="badge-sky">{roleDisplay}</span>
             <span className="badge-success">Verified</span>
           </div>
 
           <p style={{ color: '#94A3B8', fontSize: '0.88rem', margin: '4px 0 0 0', lineHeight: '1.5' }}>
             Registered member of the VIT Chennai Music Club community.
           </p>
+
+          {!isEditing && (
+            <button
+              onClick={() => setIsEditing(true)}
+              className="btn-secondary"
+              style={{ marginTop: '8px', fontSize: '0.82rem', padding: '7px 16px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <Edit3 className="w-3.5 h-3.5" /> Edit Instruments, Interest &amp; Contact
+            </button>
+          )}
         </div>
 
         {/* Right: Credentials */}
         <div>
           <h3 style={{ fontSize: '1.05rem', fontWeight: 600, color: '#F1F5F9', marginBottom: '14px' }}>
-            Musician Identity & Credentials
+            Musician Identity &amp; Credentials
           </h3>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -76,7 +139,36 @@ export const MemberProfile = ({ setActiveMemberSubTab }) => {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--blue-border)' }}>
               <span style={{ color: '#94A3B8', fontSize: '0.85rem' }}>Role in Club</span>
-              <span style={{ color: '#CBD5E1', fontSize: '0.85rem' }}>{user.role}</span>
+              <span style={{ color: '#CBD5E1', fontSize: '0.85rem' }}>{roleDisplay}</span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '10px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--blue-border)' }}>
+              <span style={{ color: '#94A3B8', fontSize: '0.85rem', flexShrink: 0 }}>Instruments Played</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', justifyContent: 'flex-end' }}>
+                {userInstruments.length > 0 ? (
+                  userInstruments.map((inst, i) => (
+                    <span key={i} className="badge-sky" style={{ fontSize: '0.72rem', padding: '2px 8px' }}>
+                      {inst}
+                    </span>
+                  ))
+                ) : (
+                  <span style={{ color: '#64748B', fontSize: '0.84rem' }}>Not specified</span>
+                )}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '10px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--blue-border)' }}>
+              <span style={{ color: '#94A3B8', fontSize: '0.85rem', flexShrink: 0 }}>Area of Interest</span>
+              <span style={{ color: user.areaOfInterest ? '#F1F5F9' : '#64748B', fontSize: '0.85rem', textAlign: 'right' }}>
+                {user.areaOfInterest || 'Not specified'}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '10px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--blue-border)' }}>
+              <span style={{ color: '#94A3B8', fontSize: '0.85rem', flexShrink: 0 }}>Contact Number</span>
+              <span style={{ color: user.contactNumber ? 'var(--blue-sky)' : '#64748B', fontSize: '0.85rem', fontFamily: user.contactNumber ? 'monospace' : 'inherit' }}>
+                {user.contactNumber || 'Not specified'}
+              </span>
             </div>
 
             {/* Secret Key with show/hide */}
@@ -85,6 +177,124 @@ export const MemberProfile = ({ setActiveMemberSubTab }) => {
           </div>
         </div>
       </div>
+
+      {/* Inline Profile Editor */}
+      {isEditing && (
+        <form
+          onSubmit={handleSaveProfile}
+          className="glass-panel"
+          style={{
+            padding: '24px 28px',
+            backgroundColor: 'rgba(15, 23, 42, 0.96)',
+            border: '1.5px solid var(--blue-sky)',
+            borderRadius: '14px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '18px'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h3 className="font-display font-bold text-lg" style={{ color: '#F8FAFC', margin: 0 }}>
+              Update Musician Profile
+            </h3>
+            <button
+              type="button"
+              onClick={() => setIsEditing(false)}
+              className="btn-ghost"
+              style={{ padding: '6px', borderRadius: '8px' }}
+              title="Cancel"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#CBD5E1', marginBottom: '4px' }}>
+                Contact Number
+              </label>
+              <input
+                type="tel"
+                placeholder="Enter your phone number"
+                value={editContactNumber}
+                onChange={(e) => setEditContactNumber(e.target.value)}
+                className="input-field"
+              />
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#CBD5E1', marginBottom: '4px' }}>
+                Area of Interest
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Rock, Carnatic Fusion, Mixing, Songwriting"
+                value={editAreaOfInterest}
+                onChange={(e) => setEditAreaOfInterest(e.target.value)}
+                className="input-field"
+              />
+            </div>
+          </div>
+
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#CBD5E1' }}>
+                Instruments You Play (Multiple Selection)
+              </label>
+              <span className="badge-sky" style={{ fontSize: '0.72rem' }}>
+                {editInstruments.length} selected
+              </span>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {Array.from(new Set([...instrumentOptions, ...editInstruments])).map((inst) => {
+                const isSelected = editInstruments.includes(inst);
+                return (
+                  <button
+                    key={inst}
+                    type="button"
+                    onClick={() => toggleInstrument(inst)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '6px 12px',
+                      borderRadius: '20px',
+                      fontSize: '0.8rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      background: isSelected ? 'rgba(56, 189, 248, 0.18)' : 'rgba(255, 255, 255, 0.04)',
+                      border: isSelected ? '1px solid var(--blue-sky)' : '1px solid rgba(255, 255, 255, 0.1)',
+                      color: isSelected ? '#38bdf8' : '#CBD5E1',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    {isSelected && <Check className="w-3.5 h-3.5" />}
+                    {inst}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={() => setIsEditing(false)}
+              className="btn-ghost"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="btn-primary"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <Save className="w-4 h-4" /> {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Activity Stats */}
       <div 

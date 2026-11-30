@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { getNextLinearId } from '../lib/idUtils';
 import { getTodayIST, toISTDateStr, getISTWeekday } from '../lib/timeUtils';
+import { parseInstrumentsList, packProfileMeta, unpackProfileMeta, normalizeClubRole } from '../lib/profileUtils';
 
 const AuthContext = createContext();
 
@@ -227,16 +228,24 @@ export const AuthProvider = ({ children }) => {
       }
 
       if (data) {
-        const formatted = data.map(u => ({
-          id: u.id,
-          name: u.name,
-          email: u.email,
-          regNumber: u.reg_number,
-          role: u.role || 'Musician',
-          type: u.is_admin ? 'Admin' : 'User',
-          verified: u.is_verified ? 'Verified' : 'Unverified',
-          secretKey: u.secret_key
-        }));
+        const formatted = data.map(u => {
+          const { areaOfInterest, contactNumber } = unpackProfileMeta(u);
+          const instruments = parseInstrumentsList(u.instrument);
+          return {
+            id: u.id,
+            name: u.name,
+            email: u.email,
+            regNumber: u.reg_number,
+            role: normalizeClubRole(u.role),
+            instrument: instruments.join(', '),
+            instruments,
+            areaOfInterest,
+            contactNumber,
+            type: u.is_admin ? 'Admin' : 'User',
+            verified: u.is_verified ? 'Verified' : 'Unverified',
+            secretKey: u.secret_key
+          };
+        });
         setAllUsers(formatted);
         console.log(`%c[Supabase] Synced ${data.length} profiles`, 'color: #38bdf8');
       }
@@ -465,13 +474,18 @@ export const AuthProvider = ({ children }) => {
           return;
         }
 
+        const { areaOfInterest, contactNumber } = unpackProfileMeta(data);
+        const instruments = parseInstrumentsList(data.instrument);
         const profile = {
           id: data.id,
           name: data.name,
           email: data.email,
           regNumber: data.reg_number,
-          role: data.role || 'Musician',
-          instrument: data.instrument || 'Guitar / Vocals',
+          role: normalizeClubRole(data.role),
+          instrument: instruments.join(', '),
+          instruments,
+          areaOfInterest,
+          contactNumber,
           secretKey: data.secret_key,
           verified: data.is_verified,
           isAdmin: isAdmin
@@ -522,11 +536,15 @@ export const AuthProvider = ({ children }) => {
 
     const nextIsAdmin = matched.type === 'Admin';
     const nextVerified = matched.verified === 'Verified';
-    const nextRole = matched.role || 'Musician';
+    const nextRole = normalizeClubRole(matched.role);
     const nextName = matched.name || user.name;
     const nextEmail = matched.email || user.email;
     const nextReg = matched.regNumber ?? user.regNumber;
     const nextSecretKey = matched.secretKey || user.secretKey;
+    const nextInstruments = matched.instruments || parseInstrumentsList(matched.instrument);
+    const nextInstrumentStr = nextInstruments.join(', ');
+    const nextAreaOfInterest = matched.areaOfInterest ?? user.areaOfInterest ?? '';
+    const nextContactNumber = matched.contactNumber ?? user.contactNumber ?? '';
 
     if (
       user.role !== nextRole ||
@@ -534,6 +552,9 @@ export const AuthProvider = ({ children }) => {
       user.email !== nextEmail ||
       user.regNumber !== nextReg ||
       user.secretKey !== nextSecretKey ||
+      (user.instrument || '') !== nextInstrumentStr ||
+      (user.areaOfInterest || '') !== nextAreaOfInterest ||
+      (user.contactNumber || '') !== nextContactNumber ||
       Boolean(user.isAdmin) !== nextIsAdmin ||
       Boolean(user.verified) !== nextVerified
     ) {
@@ -543,6 +564,10 @@ export const AuthProvider = ({ children }) => {
         email: nextEmail,
         regNumber: nextReg,
         role: nextRole,
+        instrument: nextInstrumentStr,
+        instruments: nextInstruments,
+        areaOfInterest: nextAreaOfInterest,
+        contactNumber: nextContactNumber,
         secretKey: nextSecretKey,
         isAdmin: nextIsAdmin,
         verified: nextVerified
@@ -567,12 +592,26 @@ export const AuthProvider = ({ children }) => {
               data: {
                 name: userData.name,
                 reg_number: userData.regNumber,
-                role: userData.role,
-                instrument: userData.role
+                role: 'Core',
+                instrument: parseInstrumentsList(userData.instruments || userData.instrument).join(', ')
               }
             }
           });
           if (error) throw error;
+
+          // If areaOfInterest or contactNumber were provided on sign up, persist them onto the newly created profile row
+          if ((userData.areaOfInterest || userData.contactNumber) && userData.email) {
+            const metaStr = packProfileMeta({
+              areaOfInterest: userData.areaOfInterest || '',
+              contactNumber: userData.contactNumber || ''
+            });
+            if (metaStr) {
+              await supabase
+                .from('profiles')
+                .update({ year_of_study: metaStr })
+                .eq('email', userData.email);
+            }
+          }
 
           // Ensure unverified user is logged out immediately so they cannot enter portal
           await supabase.auth.signOut();
@@ -612,13 +651,18 @@ export const AuthProvider = ({ children }) => {
             return { error: unverifiedMsg };
           }
 
+          const { areaOfInterest, contactNumber } = unpackProfileMeta(profile);
+          const instruments = parseInstrumentsList(profile.instrument);
           const loadedUser = {
             id: profile.id,
             name: profile.name,
             email: profile.email,
             regNumber: profile.reg_number,
-            role: profile.role || 'Musician',
-            instrument: profile.instrument || 'Guitar / Vocals',
+            role: normalizeClubRole(profile.role),
+            instrument: instruments.join(', '),
+            instruments,
+            areaOfInterest,
+            contactNumber,
             secretKey: profile.secret_key,
             verified: profile.is_verified,
             isAdmin: isAdmin
@@ -1174,19 +1218,35 @@ export const AuthProvider = ({ children }) => {
   };
 
   const updateAdminUser = async (updatedUser) => {
-    setAllUsers(prev => prev.map(u => u.id === updatedUser.id ? updatedUser : u));
+    const nextInstruments = parseInstrumentsList(updatedUser.instruments ?? updatedUser.instrument);
+    const nextInstrumentStr = nextInstruments.join(', ');
+    const nextRole = normalizeClubRole(updatedUser.role);
+    const normalizedUser = {
+      ...updatedUser,
+      role: nextRole,
+      instruments: nextInstruments,
+      instrument: nextInstrumentStr,
+      areaOfInterest: (updatedUser.areaOfInterest || '').trim(),
+      contactNumber: (updatedUser.contactNumber || '').trim()
+    };
+
+    setAllUsers(prev => prev.map(u => u.id === normalizedUser.id ? normalizedUser : u));
 
     // Also update current logged-in user immediately if it matches
-    if (user && (user.id === updatedUser.id || (user.email && updatedUser.email && user.email.toLowerCase() === updatedUser.email.toLowerCase()))) {
+    if (user && (user.id === normalizedUser.id || (user.email && normalizedUser.email && user.email.toLowerCase() === normalizedUser.email.toLowerCase()))) {
       setUser(prev => prev ? {
         ...prev,
-        name: updatedUser.name,
-        email: updatedUser.email,
-        regNumber: updatedUser.regNumber,
-        role: updatedUser.role || 'Musician',
-        secretKey: updatedUser.secretKey || prev.secretKey,
-        isAdmin: updatedUser.type === 'Admin',
-        verified: updatedUser.verified === 'Verified'
+        name: normalizedUser.name,
+        email: normalizedUser.email,
+        regNumber: normalizedUser.regNumber,
+        role: nextRole,
+        instruments: nextInstruments,
+        instrument: nextInstrumentStr,
+        areaOfInterest: normalizedUser.areaOfInterest,
+        contactNumber: normalizedUser.contactNumber,
+        secretKey: normalizedUser.secretKey || prev.secretKey,
+        isAdmin: normalizedUser.type === 'Admin',
+        verified: normalizedUser.verified === 'Verified'
       } : null);
     }
 
@@ -1195,15 +1255,20 @@ export const AuthProvider = ({ children }) => {
         const { error } = await supabase
           .from('profiles')
           .update({
-            name: updatedUser.name,
-            email: updatedUser.email,
-            reg_number: updatedUser.regNumber,
-            role: updatedUser.role,
-            secret_key: updatedUser.secretKey,
-            is_admin: updatedUser.type === 'Admin',
-            is_verified: updatedUser.verified === 'Verified'
+            name: normalizedUser.name,
+            email: normalizedUser.email,
+            reg_number: normalizedUser.regNumber,
+            role: nextRole,
+            instrument: nextInstrumentStr,
+            year_of_study: packProfileMeta({
+              areaOfInterest: normalizedUser.areaOfInterest,
+              contactNumber: normalizedUser.contactNumber
+            }),
+            secret_key: normalizedUser.secretKey,
+            is_admin: normalizedUser.type === 'Admin',
+            is_verified: normalizedUser.verified === 'Verified'
           })
-          .eq('id', updatedUser.id);
+          .eq('id', normalizedUser.id);
         if (error) {
           console.error("Update profile in Supabase error:", error);
           showToast(`Failed to sync profile update: ${error.message}`, "error");
@@ -1217,7 +1282,62 @@ export const AuthProvider = ({ children }) => {
       }
     }
 
-    showToast(`Updated member account: ${updatedUser.name}`);
+    showToast(`Updated member account: ${normalizedUser.name}`);
+  };
+
+  const updateOwnProfile = async ({ instruments, areaOfInterest, contactNumber }) => {
+    if (!user) return { error: 'Not signed in' };
+
+    const nextInstruments = parseInstrumentsList(instruments);
+    const nextInstrumentStr = nextInstruments.join(', ');
+    const nextArea = (areaOfInterest || '').trim();
+    const nextContact = (contactNumber || '').trim();
+
+    setUser(prev => prev ? {
+      ...prev,
+      instruments: nextInstruments,
+      instrument: nextInstrumentStr,
+      areaOfInterest: nextArea,
+      contactNumber: nextContact
+    } : null);
+
+    setAllUsers(prev => prev.map(u => (
+      (u.id === user.id || (user.email && u.email?.toLowerCase() === user.email.toLowerCase()))
+        ? {
+            ...u,
+            instruments: nextInstruments,
+            instrument: nextInstrumentStr,
+            areaOfInterest: nextArea,
+            contactNumber: nextContact
+          }
+        : u
+    )));
+
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { error } = await supabase
+          .from('profiles')
+          .update({
+            instrument: nextInstrumentStr,
+            year_of_study: packProfileMeta({ areaOfInterest: nextArea, contactNumber: nextContact })
+          })
+          .eq('id', user.id);
+
+        if (error) {
+          console.error("Update own profile error:", error);
+          showToast(`Failed to save profile changes: ${error.message}`, "error");
+          return { error: error.message };
+        }
+        notifyCrossTab('users');
+      } catch (err) {
+        console.error("Update own profile exception:", err);
+        showToast("Failed to sync profile changes to server", "error");
+        return { error: err.message };
+      }
+    }
+
+    showToast("Your musician profile has been updated!");
+    return { success: true };
   };
 
   const deleteAdminUser = async (userId) => {
@@ -1332,6 +1452,7 @@ export const AuthProvider = ({ children }) => {
         deleteInstrumentRequest,
         verifyMember,
         updateAdminUser,
+        updateOwnProfile,
         deleteAdminUser,
         toggleAdmin,
         showToast,

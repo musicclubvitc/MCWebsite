@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { MemberProfile } from './MemberProfile';
+import { MemberDirectory } from './MemberDirectory';
 import { MemberBands } from './MemberBands';
 import { MemberBookings } from './MemberBookings';
 import { MemberSlot } from './MemberSlot';
@@ -135,11 +136,12 @@ export const MemberDashboard = ({ subTab = 'profile', onOpenAuthModal, onTabChan
 
   // Tab definitions
   const memberTabs = [
-    { id: 'profile',    label: 'My Profile',       icon: User },
-    { id: 'bands',      label: 'My Bands',          icon: Disc },
-    { id: 'bookings',   label: 'My Bookings',       icon: Clock },
-    { id: 'slot',       label: 'Book a Slot',       icon: BookMarked },
-    { id: 'instruments',label: 'Instrument Requests', icon: Guitar },
+    { id: 'profile',     label: 'My Profile',          icon: User },
+    { id: 'directory',   label: 'Member Directory',    icon: UsersRound },
+    { id: 'bands',       label: 'My Bands',            icon: Disc },
+    { id: 'bookings',    label: 'My Bookings',         icon: Clock },
+    { id: 'slot',        label: 'Book a Slot',         icon: BookMarked },
+    { id: 'instruments', label: 'Instrument Requests', icon: Guitar },
   ];
 
   const adminTabs = [
@@ -172,6 +174,7 @@ export const MemberDashboard = ({ subTab = 'profile', onOpenAuthModal, onTabChan
     // Member panels
     switch (activeSubTab) {
       case 'profile':      return <MemberProfile setActiveMemberSubTab={handleSubTabSelect} />;
+      case 'directory':    return <MemberDirectory />;
       case 'bands':        return <MemberBands />;
       case 'bookings':     return <MemberBookings />;
       case 'slot':         return <MemberSlot />;

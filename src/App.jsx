@@ -20,6 +20,8 @@ const normalizeTab = (raw) => {
   const clean = String(raw).toLowerCase().trim().replace(/^#\/?/, '').replace(/\/$/, '');
   const aliasMap = {
     'profile': 'member-profile',
+    'directory': 'member-directory',
+    'members': 'member-directory',
     'bands': 'member-bands',
     'bookings': 'member-bookings',
     'slot': 'member-slot',
@@ -98,6 +100,8 @@ export function AppContent() {
         return <MemberDashboard subTab="profile" onOpenAuthModal={() => setAuthModalOpen(true)} onTabChange={setActiveTab} />;
       case 'member-profile':
         return <MemberDashboard subTab="profile" onOpenAuthModal={() => setAuthModalOpen(true)} onTabChange={setActiveTab} />;
+      case 'member-directory':
+        return <MemberDashboard subTab="directory" onOpenAuthModal={() => setAuthModalOpen(true)} onTabChange={setActiveTab} />;
       case 'member-bands':
         return <MemberDashboard subTab="bands" onOpenAuthModal={() => setAuthModalOpen(true)} onTabChange={setActiveTab} />;
       case 'member-bookings':

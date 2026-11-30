@@ -1,17 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { X, Sparkles, AlertCircle, Info, Mail, KeyRound, ArrowLeft, CheckCircle2 } from 'lucide-react';
-
-const CLUB_ROLES = [
-  'Select your role',
-  'Vocalist',
-  'Guitarist',
-  'Bassist',
-  'Drummer / Percussionist',
-  'Keyboardist / Pianist',
-  'Violinist / Flutist',
-  'Producer'
-];
+import { useContent } from '../context/ContentContext';
+import { DEFAULT_MEMBER_INSTRUMENTS } from '../lib/profileUtils';
+import { X, Sparkles, AlertCircle, Info, Mail, KeyRound, ArrowLeft, CheckCircle2, Check } from 'lucide-react';
 
 export const AuthModal = ({ isOpen, onClose }) => {
   const { 
@@ -21,13 +12,21 @@ export const AuthModal = ({ isOpen, onClose }) => {
     isRecoveryMode, 
     setIsRecoveryMode 
   } = useAuth();
+  const { content } = useContent();
+
+  const instrumentOptions = useMemo(() => {
+    const configured = content?.memberInstrumentOptions;
+    return Array.isArray(configured) && configured.length > 0 ? configured : DEFAULT_MEMBER_INSTRUMENTS;
+  }, [content?.memberInstrumentOptions]);
 
   const [mode, setMode] = useState('login'); // 'login' | 'signup' | 'forgot_password' | 'update_password'
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     regNumber: '',
-    role: '',
+    instruments: [],
+    areaOfInterest: '',
+    contactNumber: '',
     password: '',
     confirmPassword: ''
   });
@@ -62,15 +61,15 @@ export const AuthModal = ({ isOpen, onClose }) => {
         setError('Passwords do not match.');
         return;
       }
-      if (!formData.role || formData.role === 'Select your role') {
-        setError('Please select your role in the club.');
+      if (!formData.instruments || formData.instruments.length === 0) {
+        setError('Please select at least one instrument or musical skill.');
         return;
       }
     }
 
     setIsLoading(true);
     try {
-      const res = await loginWithCredentials({ ...formData, isSignUp });
+      const res = await loginWithCredentials({ ...formData, role: 'Core', isSignUp });
       if (res?.error) {
         setError(res.error);
         setIsLoading(false);
@@ -308,41 +307,97 @@ export const AuthModal = ({ isOpen, onClose }) => {
             </div>
 
             {mode === 'signup' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#CBD5E1', marginBottom: '4px' }}>
-                    Register Number
-                  </label>
-                  <input
-                    type="text"
-                    name="regNumber"
-                    required
-                    placeholder="e.g. 24BCE5259"
-                    value={formData.regNumber}
-                    onChange={handleChange}
-                    className="input-field"
-                    style={{ paddingBlock: '8px', fontFamily: 'monospace' }}
-                  />
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#CBD5E1', marginBottom: '4px' }}>
+                      Register Number
+                    </label>
+                    <input
+                      type="text"
+                      name="regNumber"
+                      required
+                      placeholder="e.g. 24BCE5259"
+                      value={formData.regNumber}
+                      onChange={handleChange}
+                      className="input-field"
+                      style={{ paddingBlock: '8px', fontFamily: 'monospace' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#CBD5E1', marginBottom: '4px' }}>
+                      Contact Number
+                    </label>
+                    <input
+                      type="tel"
+                      name="contactNumber"
+                      placeholder="Phone number"
+                      value={formData.contactNumber}
+                      onChange={handleChange}
+                      className="input-field"
+                      style={{ paddingBlock: '8px' }}
+                    />
+                  </div>
                 </div>
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#CBD5E1', marginBottom: '4px' }}>
-                    Role in Club
+                    Area of Interest
                   </label>
-                  <select
-                    name="role"
-                    required
-                    value={formData.role}
+                  <input
+                    type="text"
+                    name="areaOfInterest"
+                    placeholder="e.g. Rock, Carnatic Fusion, Mixing, Songwriting"
+                    value={formData.areaOfInterest}
                     onChange={handleChange}
                     className="input-field"
                     style={{ paddingBlock: '8px' }}
-                  >
-                    {CLUB_ROLES.map((r, i) => (
-                      <option key={i} value={r}>{r}</option>
-                    ))}
-                  </select>
+                  />
                 </div>
-              </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#CBD5E1', marginBottom: '6px' }}>
+                    Instruments You Play (Multiple Allowed) *
+                  </label>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', maxHeight: '115px', overflowY: 'auto', padding: '4px 0' }}>
+                    {instrumentOptions.map((inst) => {
+                      const isSel = (formData.instruments || []).includes(inst);
+                      return (
+                        <button
+                          key={inst}
+                          type="button"
+                          onClick={() => {
+                            setFormData(prev => {
+                              const curr = prev.instruments || [];
+                              return {
+                                ...prev,
+                                instruments: curr.includes(inst) ? curr.filter(i => i !== inst) : [...curr, inst]
+                              };
+                            });
+                          }}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            padding: '4px 10px',
+                            borderRadius: '16px',
+                            fontSize: '0.75rem',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            background: isSel ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.04)',
+                            border: isSel ? '1px solid var(--blue-sky)' : '1px solid rgba(255, 255, 255, 0.1)',
+                            color: isSel ? '#38bdf8' : '#CBD5E1'
+                          }}
+                        >
+                          {isSel && <Check className="w-3 h-3" />}
+                          {inst}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
             )}
 
             <div>

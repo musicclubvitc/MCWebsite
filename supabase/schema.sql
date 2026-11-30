@@ -22,7 +22,7 @@ create table public.profiles (
   name text not null,
   email text not null,
   reg_number text not null unique,
-  role text default 'Member',
+  role text default 'Core',
   instrument text,
   year_of_study text,
   joined_year text default '2026',

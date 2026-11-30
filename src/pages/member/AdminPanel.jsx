@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth, isUserInBand } from '../../context/AuthContext';
+import { useContent } from '../../context/ContentContext';
+import { DEFAULT_MEMBER_INSTRUMENTS, parseInstrumentsList } from '../../lib/profileUtils';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { BookingPrintSlip } from '../../components/BookingPrintSlip';
 import { InstrumentPrintSlip } from '../../components/InstrumentPrintSlip';
@@ -132,11 +134,21 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
     refreshAllLiveData,
     refreshLiveBookings
   } = useAuth();
+  const { content, updateContent } = useContent();
+
+  const availableMemberInstruments = useMemo(() => {
+    const opts = content?.memberInstrumentOptions;
+    return Array.isArray(opts) && opts.length > 0 ? opts : DEFAULT_MEMBER_INSTRUMENTS;
+  }, [content?.memberInstrumentOptions]);
 
   const currentSection = activeSection || 'manage-bookings';
 
   // Selected item states
   const [selectedUser, setSelectedUser] = useState(null);
+  const [showInstOptionsPanel, setShowInstOptionsPanel] = useState(false);
+  const [instOptionsDraft, setInstOptionsDraft] = useState(availableMemberInstruments);
+  const [newInstOptionInput, setNewInstOptionInput] = useState('');
+  const [isSavingInstOptions, setIsSavingInstOptions] = useState(false);
   const [selectedBand, setSelectedBand] = useState(null);
   const [selectedBookingIds, setSelectedBookingIds] = useState([]);
   const [selectedInstIds, setSelectedInstIds] = useState([]);
@@ -1301,11 +1313,34 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', color: '#CBD5E1', marginBottom: '4px' }}>Role in Club</label>
+                  <label style={{ display: 'block', fontSize: '0.8rem', color: '#CBD5E1', marginBottom: '4px' }}>
+                    Role in Club <span style={{ color: '#64748B', fontWeight: 400 }}>(Default: Core)</span>
+                  </label>
                   <input
                     type="text"
-                    value={selectedUser.role}
+                    value={selectedUser.role || ''}
+                    placeholder="Core (or board position, e.g. President)"
                     onChange={(e) => setSelectedUser({ ...selectedUser, role: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', color: '#CBD5E1', marginBottom: '4px' }}>Contact Number</label>
+                  <input
+                    type="text"
+                    value={selectedUser.contactNumber || ''}
+                    placeholder="e.g. +91 98765 43210"
+                    onChange={(e) => setSelectedUser({ ...selectedUser, contactNumber: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', color: '#CBD5E1', marginBottom: '4px' }}>Area of Interest</label>
+                  <input
+                    type="text"
+                    value={selectedUser.areaOfInterest || ''}
+                    placeholder="e.g. Live Gigs, Production, Songwriting"
+                    onChange={(e) => setSelectedUser({ ...selectedUser, areaOfInterest: e.target.value })}
                     className="input-field"
                   />
                 </div>
@@ -1355,6 +1390,57 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                   );
                 })()}
               </div>
+
+              {/* Multi-select Instruments Played */}
+              {(() => {
+                const currentInstruments = parseInstrumentsList(
+                  selectedUser.instruments?.length ? selectedUser.instruments : selectedUser.instrument
+                );
+                const mergedOptions = Array.from(new Set([...availableMemberInstruments, ...currentInstruments]));
+                const toggleUserInstrument = (inst) => {
+                  const exists = currentInstruments.includes(inst);
+                  const next = exists
+                    ? currentInstruments.filter((i) => i !== inst)
+                    : [...currentInstruments, inst];
+                  setSelectedUser({
+                    ...selectedUser,
+                    instruments: next,
+                    instrument: next.join(', ')
+                  });
+                };
+                return (
+                  <div style={{ marginBottom: '22px' }}>
+                    <label style={{ display: 'block', fontSize: '0.8rem', color: '#CBD5E1', marginBottom: '8px' }}>
+                      Instruments Played ({currentInstruments.length} selected)
+                    </label>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      {mergedOptions.map((inst) => {
+                        const active = currentInstruments.includes(inst);
+                        return (
+                          <button
+                            key={inst}
+                            type="button"
+                            onClick={() => toggleUserInstrument(inst)}
+                            style={{
+                              padding: '6px 12px',
+                              borderRadius: '999px',
+                              fontSize: '0.8rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              border: active ? '1px solid var(--blue-sky)' : '1px solid var(--blue-border)',
+                              background: active ? 'rgba(56, 189, 248, 0.18)' : 'rgba(255, 255, 255, 0.03)',
+                              color: active ? '#F8FAFC' : '#94A3B8',
+                              transition: 'all 0.15s ease'
+                            }}
+                          >
+                            {active ? '✓ ' : '+ '}{inst}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {(() => {
                 const userBands = (bands || []).filter(b => isUserInBand(b, selectedUser));
@@ -1436,7 +1522,155 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                     Ordered latest to earliest • Total: {filteredUsers.length}
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!showInstOptionsPanel) {
+                      setInstOptionsDraft(availableMemberInstruments);
+                      setNewInstOptionInput('');
+                    }
+                    setShowInstOptionsPanel((v) => !v);
+                  }}
+                  className="btn-ghost"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontSize: '0.82rem',
+                    padding: '8px 14px',
+                    border: showInstOptionsPanel ? '1px solid var(--blue-sky)' : undefined
+                  }}
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  {showInstOptionsPanel ? 'Close Instrument Options' : 'Edit Instrument Options'}
+                </button>
               </div>
+
+              {showInstOptionsPanel && (
+                <div
+                  style={{
+                    padding: '16px',
+                    borderRadius: '12px',
+                    background: 'rgba(15, 23, 42, 0.75)',
+                    border: '1px solid var(--blue-border)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '12px'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#F8FAFC' }}>
+                        Available Member Instruments
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: '#94A3B8' }}>
+                        Members can pick multiple instruments from this list on signup and in their profile.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setInstOptionsDraft(DEFAULT_MEMBER_INSTRUMENTS)}
+                      className="btn-ghost"
+                      style={{ fontSize: '0.76rem', padding: '5px 10px' }}
+                    >
+                      Reset Defaults
+                    </button>
+                  </div>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                    {instOptionsDraft.map((inst) => (
+                      <span
+                        key={inst}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '5px 10px',
+                          borderRadius: '999px',
+                          fontSize: '0.8rem',
+                          background: 'rgba(56, 189, 248, 0.14)',
+                          border: '1px solid rgba(56, 189, 248, 0.35)',
+                          color: '#E2E8F0'
+                        }}
+                      >
+                        {inst}
+                        <button
+                          type="button"
+                          onClick={() => setInstOptionsDraft((prev) => prev.filter((item) => item !== inst))}
+                          style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 0, display: 'inline-flex' }}
+                          title={`Remove ${inst}`}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      value={newInstOptionInput}
+                      onChange={(e) => setNewInstOptionInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const trimmed = newInstOptionInput.trim();
+                          if (!trimmed) return;
+                          if (!instOptionsDraft.some((i) => i.toLowerCase() === trimmed.toLowerCase())) {
+                            setInstOptionsDraft((prev) => [...prev, trimmed]);
+                          }
+                          setNewInstOptionInput('');
+                        }
+                      }}
+                      placeholder="Add instrument (e.g. Saxophone, Tabla)..."
+                      className="input-field"
+                      style={{ flex: '1 1 220px', maxWidth: '320px', fontSize: '0.85rem' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const trimmed = newInstOptionInput.trim();
+                        if (!trimmed) return;
+                        if (!instOptionsDraft.some((i) => i.toLowerCase() === trimmed.toLowerCase())) {
+                          setInstOptionsDraft((prev) => [...prev, trimmed]);
+                        }
+                        setNewInstOptionInput('');
+                      }}
+                      className="btn-ghost"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.82rem', padding: '8px 14px' }}
+                    >
+                      <Plus className="w-4 h-4" /> Add
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isSavingInstOptions || instOptionsDraft.length === 0}
+                      onClick={async () => {
+                        setIsSavingInstOptions(true);
+                        try {
+                          const ok = await updateContent({
+                            ...content,
+                            memberInstrumentOptions: instOptionsDraft
+                          });
+                          if (ok !== false) {
+                            showToast('Available instrument options saved!');
+                            setShowInstOptionsPanel(false);
+                          } else {
+                            showToast('Failed to save instrument options', 'error');
+                          }
+                        } catch (err) {
+                          showToast(err.message || 'Failed to save instrument options', 'error');
+                        } finally {
+                          setIsSavingInstOptions(false);
+                        }
+                      }}
+                      className="btn-primary"
+                      style={{ fontSize: '0.82rem', padding: '8px 18px', marginLeft: 'auto' }}
+                    >
+                      {isSavingInstOptions ? 'Saving...' : 'Save Instrument Options'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Search & Filter Toolbar */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}>
