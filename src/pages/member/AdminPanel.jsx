@@ -1389,9 +1389,6 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                           }}
                         >
                           <div style={{ fontWeight: 700, color: '#F8FAFC', fontSize: '0.88rem' }}>{b.name}</div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--blue-sky)' }}>
-                            {b.genre || 'Official Lineup'}
-                          </div>
                           <div style={{ fontSize: '0.74rem', color: '#94A3B8' }}>
                             Leader: {b.madeBy || b.leader || '—'} • {(b.members?.length || b.memberNames?.length || b.memberCount || 0)} members
                           </div>
