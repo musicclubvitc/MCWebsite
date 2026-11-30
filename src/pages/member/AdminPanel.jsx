@@ -149,6 +149,7 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
   const [instOptionsDraft, setInstOptionsDraft] = useState(availableMemberInstruments);
   const [newInstOptionInput, setNewInstOptionInput] = useState('');
   const [isSavingInstOptions, setIsSavingInstOptions] = useState(false);
+  const [draggedInstIdx, setDraggedInstIdx] = useState(null);
   const [selectedBand, setSelectedBand] = useState(null);
   const [selectedBookingIds, setSelectedBookingIds] = useState([]);
   const [selectedInstIds, setSelectedInstIds] = useState([]);
@@ -1564,7 +1565,7 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                         Available Member Instruments
                       </div>
                       <div style={{ fontSize: '0.78rem', color: '#94A3B8' }}>
-                        Members can pick multiple instruments from this list on signup and in their profile.
+                        Members can pick multiple instruments from this list on signup and in their profile. Drag pills or use arrows to reorder, then save.
                       </div>
                     </div>
                     <button
@@ -1578,32 +1579,91 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                   </div>
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    {instOptionsDraft.map((inst) => (
-                      <span
-                        key={inst}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          padding: '5px 10px',
-                          borderRadius: '999px',
-                          fontSize: '0.8rem',
-                          background: 'rgba(56, 189, 248, 0.14)',
-                          border: '1px solid rgba(56, 189, 248, 0.35)',
-                          color: '#E2E8F0'
-                        }}
-                      >
-                        {inst}
-                        <button
-                          type="button"
-                          onClick={() => setInstOptionsDraft((prev) => prev.filter((item) => item !== inst))}
-                          style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 0, display: 'inline-flex' }}
-                          title={`Remove ${inst}`}
+                    {instOptionsDraft.map((inst, idx) => {
+                      const moveInst = (fromIdx, toIdx) => {
+                        if (toIdx < 0 || toIdx >= instOptionsDraft.length || fromIdx === toIdx) return;
+                        setInstOptionsDraft((prev) => {
+                          const next = [...prev];
+                          const [moved] = next.splice(fromIdx, 1);
+                          next.splice(toIdx, 0, moved);
+                          return next;
+                        });
+                      };
+                      const isDragging = draggedInstIdx === idx;
+                      return (
+                        <span
+                          key={inst}
+                          draggable
+                          onDragStart={() => setDraggedInstIdx(idx)}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            if (draggedInstIdx !== null && draggedInstIdx !== idx) {
+                              moveInst(draggedInstIdx, idx);
+                            }
+                            setDraggedInstIdx(null);
+                          }}
+                          onDragEnd={() => setDraggedInstIdx(null)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            padding: '5px 8px',
+                            borderRadius: '999px',
+                            fontSize: '0.8rem',
+                            background: isDragging ? 'rgba(56, 189, 248, 0.28)' : 'rgba(56, 189, 248, 0.14)',
+                            border: isDragging ? '1px solid var(--blue-sky)' : '1px solid rgba(56, 189, 248, 0.35)',
+                            color: '#E2E8F0',
+                            cursor: 'grab',
+                            opacity: isDragging ? 0.7 : 1,
+                            userSelect: 'none'
+                          }}
+                          title="Drag to reorder"
                         >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </span>
-                    ))}
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => moveInst(idx, idx - 1)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: idx === 0 ? '#475569' : '#94A3B8',
+                              cursor: idx === 0 ? 'default' : 'pointer',
+                              padding: 0,
+                              display: 'inline-flex'
+                            }}
+                            title="Move left"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                          </button>
+                          <span>{inst}</span>
+                          <button
+                            type="button"
+                            disabled={idx === instOptionsDraft.length - 1}
+                            onClick={() => moveInst(idx, idx + 1)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: idx === instOptionsDraft.length - 1 ? '#475569' : '#94A3B8',
+                              cursor: idx === instOptionsDraft.length - 1 ? 'default' : 'pointer',
+                              padding: 0,
+                              display: 'inline-flex'
+                            }}
+                            title="Move right"
+                          >
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setInstOptionsDraft((prev) => prev.filter((item) => item !== inst))}
+                            style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: '0 0 0 2px', display: 'inline-flex' }}
+                            title={`Remove ${inst}`}
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </span>
+                      );
+                    })}
                   </div>
 
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
