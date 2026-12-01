@@ -15,6 +15,7 @@ export const MemberBands = () => {
 
   // Form State
   const [memberCount, setMemberCount] = useState(5);
+  const [memberCountInput, setMemberCountInput] = useState('5');
   const [creatorMode, setCreatorMode] = useState('Self'); // 'Self' or 'Others'
   const [bandName, setBandName] = useState('');
   const [members, setMembers] = useState([
@@ -26,9 +27,12 @@ export const MemberBands = () => {
   ]);
   const [formError, setFormError] = useState('');
 
-  const handleMemberCountChange = (count) => {
-    const num = Math.max(3, Math.min(9, parseInt(count, 10) || 3));
+  const commitMemberCount = (rawValue) => {
+    const trimmed = String(rawValue ?? '').trim();
+    const parsed = parseInt(trimmed, 10);
+    const num = !trimmed || Number.isNaN(parsed) ? 3 : Math.max(3, Math.min(9, parsed));
     setMemberCount(num);
+    setMemberCountInput(String(num));
 
     setMembers(prev => {
       const next = [...prev];
@@ -371,8 +375,20 @@ export const MemberBands = () => {
                   type="number"
                   min="3"
                   max="9"
-                  value={memberCount}
-                  onChange={(e) => handleMemberCountChange(e.target.value)}
+                  value={memberCountInput}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === '' || /^\d+$/.test(val)) {
+                      setMemberCountInput(val);
+                    }
+                  }}
+                  onBlur={() => commitMemberCount(memberCountInput)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      commitMemberCount(memberCountInput);
+                    }
+                  }}
                   className="input-field"
                 />
               </div>
