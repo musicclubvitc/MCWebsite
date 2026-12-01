@@ -114,9 +114,13 @@ create table public.slot_bookings (
   approved_at timestamptz,
   approved_by text,
   approver_role text,
-  created_at timestamptz default now(),
-  constraint unique_slot_schedule unique (slot_date, time_slot)
+  created_at timestamptz default now()
 );
+
+-- Only active (Pending/Approved/Blocked) bookings reserve a slot; Declined/Rejected rows free the slot
+create unique index unique_active_slot_schedule
+  on public.slot_bookings (slot_date, time_slot)
+  where status in ('Pending', 'Approved', 'Blocked');
 
 -- 6. INSTRUMENTS INVENTORY
 create table public.instruments (

@@ -940,29 +940,91 @@ export const AuthProvider = ({ children }) => {
 
     if (isSupabaseConfigured && supabase) {
       try {
-        const { error } = await supabase
+        const insertPayload = {
+          id: bookingRecord.id,
+          slot_date: newBooking.date,
+          time_slot: newBooking.timeSlot,
+          booker_name: newBooking.bookerName || user?.name || 'Member',
+          booker_reg: newBooking.bookerReg || user?.regNumber || '',
+          band_name: newBooking.bandName || null,
+          members_info: newBooking.membersInfo || [],
+          status: initialStatus,
+          block_reason: newBooking.blockReason || null
+        };
+
+        let { error } = await supabase
           .from('slot_bookings')
-          .insert({
-            id: bookingRecord.id,
-            slot_date: newBooking.date,
-            time_slot: newBooking.timeSlot,
-            booker_name: newBooking.bookerName || user?.name || 'Member',
-            booker_reg: newBooking.bookerReg || user?.regNumber || '',
-            band_name: newBooking.bandName || null,
-            members_info: newBooking.membersInfo || [],
-            status: initialStatus,
-            block_reason: newBooking.blockReason || null
-          });
+          .insert(insertPayload);
+
+        // If a Declined/Rejected row still holds the (slot_date, time_slot) unique constraint, reuse it
+        if (error && error.code === '23505') {
+          const { data: existingRow } = await supabase
+            .from('slot_bookings')
+            .select('id, status')
+            .eq('slot_date', newBooking.date)
+            .eq('time_slot', newBooking.timeSlot)
+            .maybeSingle();
+
+          if (existingRow && (existingRow.status === 'Declined' || existingRow.status === 'Rejected')) {
+            const reusePayload = {
+              booker_name: insertPayload.booker_name,
+              booker_reg: insertPayload.booker_reg,
+              band_name: insertPayload.band_name,
+              members_info: insertPayload.members_info,
+              status: initialStatus,
+              block_reason: insertPayload.block_reason,
+              approved_at: isDirectlyApproved ? new Date().toISOString() : null,
+              approved_by: isDirectlyApproved ? (user?.name || 'Club Board') : null,
+              approver_role: isDirectlyApproved ? (user?.role || 'Authorized Signatory') : null,
+              created_at: new Date().toISOString()
+            };
+
+            let reuseRes = await supabase
+              .from('slot_bookings')
+              .update(reusePayload)
+              .eq('id', existingRow.id);
+
+            // Fallback if optional approver columns don't exist in live schema
+            if (reuseRes.error) {
+              reuseRes = await supabase
+                .from('slot_bookings')
+                .update({
+                  booker_name: insertPayload.booker_name,
+                  booker_reg: insertPayload.booker_reg,
+                  band_name: insertPayload.band_name,
+                  members_info: insertPayload.members_info,
+                  status: initialStatus,
+                  block_reason: insertPayload.block_reason,
+                  created_at: new Date().toISOString()
+                })
+                .eq('id', existingRow.id);
+            }
+
+            error = reuseRes.error;
+            if (!error) {
+              bookingRecord.id = existingRow.id;
+              fetchLiveBookings();
+            }
+          }
+        }
 
         if (error) {
+          setBookings(prev => prev.filter(b => b.id !== bookingRecord.id));
+          fetchLiveBookings();
           if (error.code === '23505') {
             showToast("This slot is already booked or blocked!", "error");
             return null;
           }
           console.error("Booking sync error:", error);
+          showToast(`Failed to sync booking: ${error.message}`, "error");
+          return null;
         }
       } catch (err) {
+        setBookings(prev => prev.filter(b => b.id !== bookingRecord.id));
+        fetchLiveBookings();
         console.error("Failed to sync booking to Supabase:", err);
+        showToast("Failed to sync booking to server", "error");
+        return null;
       }
     }
 
