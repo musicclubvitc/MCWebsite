@@ -1,11 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { useAuth, isUserInBand } from '../../context/AuthContext';
 import { useContent } from '../../context/ContentContext';
-import { DEFAULT_MEMBER_INSTRUMENTS, parseInstrumentsList, normalizeClubRole } from '../../lib/profileUtils';
+import { DEFAULT_MEMBER_INSTRUMENTS, DEFAULT_CORE_TENURE, parseInstrumentsList, parseTenuresList, normalizeClubRole } from '../../lib/profileUtils';
 import { Users, Search, Guitar, Phone, Sparkles, X } from 'lucide-react';
 
 export const MemberDirectory = () => {
-  const { allUsers, bands } = useAuth();
+  const { user, allUsers, bands } = useAuth();
   const { content } = useContent();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -16,10 +16,23 @@ export const MemberDirectory = () => {
     return Array.isArray(configured) && configured.length > 0 ? configured : DEFAULT_MEMBER_INSTRUMENTS;
   }, [content?.memberInstrumentOptions]);
 
+  const activeUserTenures = useMemo(() => {
+    const userTenures = parseTenuresList(user?.coreTenures || user?.coreTenure);
+    if (userTenures.length > 0) return userTenures;
+    const fallback = content?.currentCoreTenure || DEFAULT_CORE_TENURE;
+    return parseTenuresList(fallback);
+  }, [user?.coreTenures, user?.coreTenure, content?.currentCoreTenure]);
+
   const verifiedMembers = useMemo(() => {
+    const allowedTenuresLower = activeUserTenures.map(t => t.toLowerCase());
     return (allUsers || [])
-      .filter(u => u.verified === 'Verified' || u.type === 'Admin');
-  }, [allUsers]);
+      .filter(u => u.verified === 'Verified' || u.type === 'Admin')
+      .filter(u => {
+        if (allowedTenuresLower.length === 0) return true;
+        const memberTenures = parseTenuresList(u.coreTenures || u.coreTenure);
+        return memberTenures.some(t => allowedTenuresLower.includes(t.toLowerCase()));
+      });
+  }, [allUsers, activeUserTenures]);
 
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -48,7 +61,7 @@ export const MemberDirectory = () => {
             Club Member Directory
           </h2>
           <p style={{ color: '#94A3B8', fontSize: '0.88rem', marginTop: '2px' }}>
-            Browse verified club musicians, instruments played, areas of interest, and contact info ({filteredMembers.length})
+            Showing verified musicians in {activeUserTenures.length > 0 ? `Core Tenure: ${activeUserTenures.join(', ')}` : 'your tenure'} ({filteredMembers.length})
           </p>
         </div>
       </div>

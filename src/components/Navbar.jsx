@@ -21,7 +21,8 @@ import {
   BookMarked,
   UsersRound,
   Sparkles,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Send
 } from 'lucide-react';
 
 export const Navbar = ({ activeTab, setActiveTab, onOpenAuthModal }) => {
@@ -51,6 +52,7 @@ export const Navbar = ({ activeTab, setActiveTab, onOpenAuthModal }) => {
     { id: 'member-bookings',    label: 'My Bookings',         icon: Clock },
     { id: 'member-slot',        label: 'Book a Slot',         icon: BookMarked },
     { id: 'member-instruments', label: 'Instrument Requests', icon: Guitar },
+    { id: 'member-submissions', label: 'Submissions',         icon: Send },
   ];
 
   // Admin-only dropdown items
@@ -59,6 +61,7 @@ export const Navbar = ({ activeTab, setActiveTab, onOpenAuthModal }) => {
     { id: 'manage-bands',       label: 'Manage Bands',       icon: Disc },
     { id: 'manage-bookings',    label: 'Manage Bookings',    icon: Clock },
     { id: 'manage-instruments', label: 'Manage Instruments', icon: Guitar },
+    { id: 'manage-submissions', label: 'Manage Submissions', icon: Send },
     { id: 'manage-content',     label: 'Update Content',     icon: FileEdit },
   ];
 

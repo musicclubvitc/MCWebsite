@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useContent } from '../context/ContentContext';
-import { DEFAULT_MEMBER_INSTRUMENTS } from '../lib/profileUtils';
+import { DEFAULT_MEMBER_INSTRUMENTS, DEFAULT_CORE_TENURE } from '../lib/profileUtils';
 import { X, Sparkles, AlertCircle, Info, Mail, KeyRound, ArrowLeft, CheckCircle2, Check } from 'lucide-react';
 
 export const AuthModal = ({ isOpen, onClose }) => {
@@ -73,7 +73,13 @@ export const AuthModal = ({ isOpen, onClose }) => {
 
     setIsLoading(true);
     try {
-      const res = await loginWithCredentials({ ...formData, role: 'Core', isSignUp });
+      const currentTenure = content?.currentCoreTenure || DEFAULT_CORE_TENURE;
+      const res = await loginWithCredentials({
+        ...formData,
+        role: 'Core',
+        coreTenure: currentTenure,
+        isSignUp
+      });
       if (res?.error) {
         setError(res.error);
         if (res?.code === 'email_not_confirmed' || /not confirmed/i.test(res.error)) {

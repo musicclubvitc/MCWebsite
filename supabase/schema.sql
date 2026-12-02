@@ -4,6 +4,7 @@
 -- ==============================================================================
 
 -- Clean reset of existing public club tables to ensure clean types & constraints
+drop table if exists public.submissions cascade;
 drop table if exists public.band_members cascade;
 drop table if exists public.bands cascade;
 drop table if exists public.slot_bookings cascade;
@@ -24,6 +25,7 @@ create table public.profiles (
   reg_number text not null unique,
   role text default 'Core',
   instrument text,
+  core_tenure text,
   year_of_study text,
   joined_year text default '2026',
   secret_key text unique default encode(gen_random_bytes(12), 'hex'),
@@ -57,6 +59,7 @@ begin
       reg_number,
       role,
       instrument,
+      core_tenure,
       is_verified,
       is_admin
     ) values (
@@ -65,8 +68,9 @@ begin
       coalesce(new.raw_user_meta_data->>'name', 'Musician'),
       new.email,
       coalesce(new.raw_user_meta_data->>'reg_number', 'PENDING-' || substr(new.id::text, 1, 6)),
-      coalesce(new.raw_user_meta_data->>'role', 'Member'),
-      coalesce(new.raw_user_meta_data->>'instrument', 'Vocals'),
+      coalesce(new.raw_user_meta_data->>'role', 'Core'),
+      coalesce(new.raw_user_meta_data->>'instrument', ''),
+      coalesce(new.raw_user_meta_data->>'core_tenure', ''),
       false,
       false
     );
@@ -221,6 +225,26 @@ create policy "Admins can delete instrument requests" on public.instrument_reque
 create policy "Site content viewable by everyone" on public.site_content for select using (true);
 create policy "Admins can update site content" on public.site_content for all using (public.is_admin());
 
+-- 7. Event Submissions:
+create table if not exists public.submissions (
+  id text primary key default ('SUB-' || floor(1000 + random() * 9000)::text),
+  event_name text not null,
+  band_id text references public.bands(id) on delete set null,
+  band_name text not null,
+  members_info jsonb default '[]'::jsonb,
+  rep_name text not null,
+  rep_contact text not null,
+  rep_reg text not null,
+  drive_link text not null,
+  submitted_by text,
+  created_at timestamptz default now()
+);
+
+alter table public.submissions enable row level security;
+create policy "Authenticated users can view submissions" on public.submissions for select using (auth.role() = 'authenticated' or auth.uid() is not null);
+create policy "Authenticated users can create submissions" on public.submissions for insert with check (auth.role() = 'authenticated' or auth.uid() is not null);
+create policy "Admins can manage submissions" on public.submissions for all using (public.is_admin());
+
 -- ==============================================================================
 -- REALTIME BROADCASTING CONFIGURATION
 -- ==============================================================================
@@ -232,6 +256,7 @@ alter publication supabase_realtime add table public.profiles;
 alter publication supabase_realtime add table public.instrument_requests;
 alter publication supabase_realtime add table public.instruments;
 alter publication supabase_realtime add table public.site_content;
+alter publication supabase_realtime add table public.submissions;
 
 -- ==============================================================================
 -- POST-DEPLOYMENT INSTRUCTIONS:

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth, isUserInBand } from '../../context/AuthContext';
 import { useContent } from '../../context/ContentContext';
-import { DEFAULT_MEMBER_INSTRUMENTS, parseInstrumentsList } from '../../lib/profileUtils';
+import { DEFAULT_MEMBER_INSTRUMENTS, DEFAULT_CORE_TENURE, parseInstrumentsList, parseTenuresList } from '../../lib/profileUtils';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { BookingPrintSlip } from '../../components/BookingPrintSlip';
 import { InstrumentPrintSlip } from '../../components/InstrumentPrintSlip';
@@ -33,7 +33,13 @@ import {
   Edit3,
   AlertTriangle,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Send,
+  ExternalLink,
+  Calendar,
+  Hash,
+  Phone,
+  User
 } from 'lucide-react';
 import { getBookingDeltaInfo } from '../../lib/bookingUtils';
 import { formatImageUrl } from '../../lib/imageUtils';
@@ -131,6 +137,8 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
     bands,
     updateAdminBand,
     deleteAdminBand,
+    submissions,
+    deleteSubmission,
     refreshAllLiveData,
     refreshLiveBookings
   } = useAuth();
@@ -150,6 +158,12 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
   const [newInstOptionInput, setNewInstOptionInput] = useState('');
   const [isSavingInstOptions, setIsSavingInstOptions] = useState(false);
   const [draggedInstIdx, setDraggedInstIdx] = useState(null);
+  const [showCurrentTenurePanel, setShowCurrentTenurePanel] = useState(false);
+  const [currentTenureDraft, setCurrentTenureDraft] = useState(content?.currentCoreTenure || DEFAULT_CORE_TENURE);
+  const [isSavingCurrentTenure, setIsSavingCurrentTenure] = useState(false);
+  const [expandedSubmissionId, setExpandedSubmissionId] = useState(null);
+  const [submissionEventDraft, setSubmissionEventDraft] = useState(content?.currentSubmissionEventName || '');
+  const [isSavingSubmissionEvent, setIsSavingSubmissionEvent] = useState(false);
   const [selectedBand, setSelectedBand] = useState(null);
   const [selectedBookingIds, setSelectedBookingIds] = useState([]);
   const [selectedInstIds, setSelectedInstIds] = useState([]);
@@ -1346,6 +1360,22 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                   />
                 </div>
                 <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', color: '#CBD5E1', marginBottom: '4px' }}>
+                    Core Tenure <span style={{ color: '#64748B', fontWeight: 400 }}>(Up to 2, comma-separated)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={selectedUser.coreTenure ?? (selectedUser.coreTenures || []).join(', ')}
+                    placeholder="e.g. 2025-2026, 2026-2027"
+                    onChange={(e) => setSelectedUser({
+                      ...selectedUser,
+                      coreTenure: e.target.value,
+                      coreTenures: parseTenuresList(e.target.value)
+                    })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
                   <label style={{ display: 'block', fontSize: '0.8rem', color: '#CBD5E1', marginBottom: '4px' }}>Verification</label>
                   <select
                     value={selectedUser.verified}
@@ -1523,29 +1553,114 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                     Ordered latest to earliest • Total: {filteredUsers.length}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!showInstOptionsPanel) {
-                      setInstOptionsDraft(availableMemberInstruments);
-                      setNewInstOptionInput('');
-                    }
-                    setShowInstOptionsPanel((v) => !v);
-                  }}
-                  className="btn-ghost"
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!showCurrentTenurePanel) {
+                        setCurrentTenureDraft(content?.currentCoreTenure || DEFAULT_CORE_TENURE);
+                      }
+                      setShowCurrentTenurePanel((v) => !v);
+                    }}
+                    className="btn-ghost"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      fontSize: '0.82rem',
+                      padding: '8px 14px',
+                      border: showCurrentTenurePanel ? '1px solid var(--blue-sky)' : undefined
+                    }}
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    Current Tenure: {content?.currentCoreTenure || DEFAULT_CORE_TENURE}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!showInstOptionsPanel) {
+                        setInstOptionsDraft(availableMemberInstruments);
+                        setNewInstOptionInput('');
+                      }
+                      setShowInstOptionsPanel((v) => !v);
+                    }}
+                    className="btn-ghost"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      fontSize: '0.82rem',
+                      padding: '8px 14px',
+                      border: showInstOptionsPanel ? '1px solid var(--blue-sky)' : undefined
+                    }}
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    {showInstOptionsPanel ? 'Close Instrument Options' : 'Edit Instrument Options'}
+                  </button>
+                </div>
+              </div>
+
+              {showCurrentTenurePanel && (
+                <div
                   style={{
-                    display: 'inline-flex',
+                    padding: '16px',
+                    borderRadius: '12px',
+                    background: 'rgba(15, 23, 42, 0.75)',
+                    border: '1px solid var(--blue-border)',
+                    display: 'flex',
+                    flexWrap: 'wrap',
                     alignItems: 'center',
-                    gap: '6px',
-                    fontSize: '0.82rem',
-                    padding: '8px 14px',
-                    border: showInstOptionsPanel ? '1px solid var(--blue-sky)' : undefined
+                    justifyContent: 'space-between',
+                    gap: '12px'
                   }}
                 >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  {showInstOptionsPanel ? 'Close Instrument Options' : 'Edit Instrument Options'}
-                </button>
-              </div>
+                  <div>
+                    <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#F8FAFC' }}>
+                      Current Core Tenure
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: '#94A3B8' }}>
+                      New members signing up automatically receive this core tenure.
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <input
+                      type="text"
+                      value={currentTenureDraft}
+                      onChange={(e) => setCurrentTenureDraft(e.target.value)}
+                      placeholder="e.g. 2026-2027"
+                      className="input-field"
+                      style={{ width: '170px', fontSize: '0.85rem' }}
+                    />
+                    <button
+                      type="button"
+                      disabled={isSavingCurrentTenure || !currentTenureDraft.trim()}
+                      onClick={async () => {
+                        setIsSavingCurrentTenure(true);
+                        try {
+                          const ok = await updateContent({
+                            ...content,
+                            currentCoreTenure: currentTenureDraft.trim()
+                          });
+                          if (ok !== false) {
+                            showToast(`Current core tenure set to ${currentTenureDraft.trim()}`);
+                            setShowCurrentTenurePanel(false);
+                          } else {
+                            showToast('Failed to save current core tenure', 'error');
+                          }
+                        } catch (err) {
+                          showToast(err.message || 'Failed to save current core tenure', 'error');
+                        } finally {
+                          setIsSavingCurrentTenure(false);
+                        }
+                      }}
+                      className="btn-primary"
+                      style={{ fontSize: '0.82rem', padding: '8px 16px' }}
+                    >
+                      {isSavingCurrentTenure ? 'Saving...' : 'Save Tenure'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {showInstOptionsPanel && (
                 <div
@@ -2521,6 +2636,259 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                   </div>
                 </div>
               )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ===================== 4B. MANAGE SUBMISSIONS ===================== */}
+      {currentSection === 'manage-submissions' && (
+        <div className="glass-panel" style={{ padding: '24px', borderRadius: '14px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div>
+              <h2 className="font-display font-bold text-2xl" style={{ color: '#F8FAFC' }}>
+                MANAGE SUBMISSIONS
+              </h2>
+              <div style={{ fontSize: '0.8rem', color: '#94A3B8', marginTop: '2px' }}>
+                Ordered newest to earliest • Total: {(submissions || []).length}
+              </div>
+            </div>
+          </div>
+
+          {/* Current Submission Event Name Setting */}
+          <div
+            style={{
+              padding: '16px',
+              borderRadius: '12px',
+              background: 'rgba(15, 23, 42, 0.75)',
+              border: '1px solid var(--blue-border)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px'
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#F8FAFC' }}>
+                Current Event Name for Submissions
+              </div>
+              <div style={{ fontSize: '0.78rem', color: '#94A3B8' }}>
+                Members&apos; new submission form defaults to this event name.
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', flex: '1 1 260px', justifyContent: 'flex-end' }}>
+              <input
+                type="text"
+                value={submissionEventDraft}
+                onChange={(e) => setSubmissionEventDraft(e.target.value)}
+                placeholder="e.g. Vibrance Auditions 2026"
+                className="input-field"
+                style={{ flex: '1 1 200px', maxWidth: '320px', fontSize: '0.85rem' }}
+              />
+              <button
+                type="button"
+                disabled={isSavingSubmissionEvent}
+                onClick={async () => {
+                  setIsSavingSubmissionEvent(true);
+                  try {
+                    const ok = await updateContent({
+                      ...content,
+                      currentSubmissionEventName: submissionEventDraft.trim()
+                    });
+                    if (ok !== false) {
+                      showToast('Current submission event name updated!');
+                    } else {
+                      showToast('Failed to update event name', 'error');
+                    }
+                  } catch (err) {
+                    showToast(err.message || 'Failed to update event name', 'error');
+                  } finally {
+                    setIsSavingSubmissionEvent(false);
+                  }
+                }}
+                className="btn-primary"
+                style={{ fontSize: '0.82rem', padding: '8px 16px' }}
+              >
+                {isSavingSubmissionEvent ? 'Saving...' : 'Save Event Name'}
+              </button>
+            </div>
+          </div>
+
+          {/* Submissions List */}
+          {(!submissions || submissions.length === 0) ? (
+            <div style={{ padding: '40px 24px', textAlign: 'center', color: '#94A3B8' }}>
+              <Send className="w-8 h-8 mx-auto mb-3 text-slate-500" />
+              No band submissions received yet.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {submissions.map((sub) => {
+                const isExpanded = expandedSubmissionId === sub.id;
+                const matchedBand = (bands || []).find(
+                  (b) => (b.id && sub.bandId && b.id === sub.bandId) || (b.name && sub.bandName && b.name.toLowerCase() === sub.bandName.toLowerCase())
+                );
+                const memberRows = Array.isArray(sub.membersInfo) && sub.membersInfo.length > 0
+                  ? sub.membersInfo
+                  : (matchedBand?.members?.length
+                      ? matchedBand.members
+                      : (matchedBand?.memberNames || []).map((name, idx) => ({
+                          name,
+                          reg: matchedBand?.registerNumbers?.[idx] || ''
+                        })));
+
+                return (
+                  <div
+                    key={sub.id}
+                    style={{
+                      borderRadius: '12px',
+                      border: isExpanded ? '1px solid var(--blue-sky)' : '1px solid var(--blue-border)',
+                      background: 'rgba(15, 23, 42, 0.65)',
+                      overflow: 'hidden'
+                    }}
+                  >
+                    <div
+                      onClick={() => setExpandedSubmissionId(isExpanded ? null : sub.id)}
+                      style={{
+                        padding: '14px 18px',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: '180px' }}>
+                        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--blue-sky)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                          {sub.eventName}
+                        </div>
+                        <div style={{ fontSize: '1rem', fontWeight: 700, color: '#F8FAFC', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <Disc className="w-4 h-4 text-sky-400 shrink-0" />
+                          {sub.bandName}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '0.8rem', color: '#94A3B8', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                          <Calendar className="w-3.5 h-3.5" />
+                          {sub.createdAt || '—'}
+                        </span>
+
+                        <a
+                          href={sub.driveLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="btn-ghost"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            fontSize: '0.78rem',
+                            padding: '5px 10px',
+                            color: 'var(--blue-sky)'
+                          }}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          Drive Link
+                        </a>
+
+                        <span style={{ color: '#94A3B8', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.78rem' }}>
+                          {isExpanded ? 'Hide Details' : 'Details'}
+                          {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                        </span>
+                      </div>
+                    </div>
+
+                    {isExpanded && (
+                      <div
+                        style={{
+                          padding: '16px 18px',
+                          borderTop: '1px solid var(--blue-border)',
+                          background: 'rgba(2, 6, 23, 0.45)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '14px'
+                        }}
+                      >
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', fontSize: '0.84rem', color: '#CBD5E1' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <User className="w-4 h-4 text-sky-400" />
+                            <strong>Rep:</strong> {sub.repName}
+                          </span>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <Hash className="w-4 h-4 text-sky-400" />
+                            <strong>Reg No:</strong> {sub.repReg}
+                          </span>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <Phone className="w-4 h-4 text-sky-400" />
+                            <strong>Contact:</strong> {sub.repContact}
+                          </span>
+                        </div>
+
+                        <div>
+                          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', marginBottom: '8px' }}>
+                            Band Members ({memberRows.length})
+                          </div>
+                          {memberRows.length === 0 ? (
+                            <div style={{ fontSize: '0.82rem', color: '#64748B' }}>No member details recorded.</div>
+                          ) : (
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 220px), 1fr))', gap: '8px' }}>
+                              {memberRows.map((m, mIdx) => (
+                                <div
+                                  key={`${sub.id}-m-${mIdx}`}
+                                  style={{
+                                    padding: '8px 12px',
+                                    borderRadius: '8px',
+                                    background: 'rgba(15, 23, 42, 0.8)',
+                                    border: '1px solid rgba(56, 189, 248, 0.2)',
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    fontSize: '0.82rem'
+                                  }}
+                                >
+                                  <span style={{ color: '#F8FAFC', fontWeight: 600 }}>{m.name || 'Member'}</span>
+                                  <span style={{ color: 'var(--blue-sky)', fontFamily: 'monospace', fontSize: '0.78rem' }}>{m.reg || '—'}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                          <button
+                            type="button"
+                            onClick={() => requestConfirm({
+                              title: 'Delete Submission',
+                              message: `Delete submission for "${sub.bandName}" (${sub.eventName})?`,
+                              onConfirm: () => deleteSubmission(sub.id)
+                            })}
+                            style={{
+                              background: 'transparent',
+                              border: '1px solid #ef4444',
+                              color: '#ef4444',
+                              padding: '6px 14px',
+                              borderRadius: '18px',
+                              fontSize: '0.78rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px'
+                            }}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Delete Submission
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

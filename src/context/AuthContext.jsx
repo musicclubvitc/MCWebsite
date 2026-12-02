@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { getNextLinearId } from '../lib/idUtils';
 import { getTodayIST, toISTDateStr, getISTWeekday } from '../lib/timeUtils';
-import { parseInstrumentsList, packInstrumentWithMeta, unpackProfileMeta, normalizeClubRole } from '../lib/profileUtils';
+import { parseInstrumentsList, parseTenuresList, packInstrumentWithMeta, unpackProfileMeta, normalizeClubRole } from '../lib/profileUtils';
 
 const AuthContext = createContext();
 
@@ -102,6 +102,15 @@ export const AuthProvider = ({ children }) => {
   const [instruments, setInstruments] = useState(() => {
     try {
       const saved = localStorage.getItem("vitc_music_instruments_inventory");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [submissions, setSubmissions] = useState(() => {
+    try {
+      const saved = localStorage.getItem("vitc_music_submissions");
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
@@ -231,6 +240,7 @@ export const AuthProvider = ({ children }) => {
         const formatted = data.map(u => {
           const { areaOfInterest, contactNumber } = unpackProfileMeta(u);
           const instruments = parseInstrumentsList(u.instrument);
+          const coreTenures = parseTenuresList(u.core_tenure);
           return {
             id: u.id,
             name: u.name,
@@ -239,6 +249,8 @@ export const AuthProvider = ({ children }) => {
             role: normalizeClubRole(u.role),
             instrument: instruments.join(', '),
             instruments,
+            coreTenures,
+            coreTenure: coreTenures.join(', '),
             areaOfInterest,
             contactNumber,
             type: u.is_admin ? 'Admin' : 'User',
@@ -351,15 +363,51 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  const fetchLiveSubmissions = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) return;
+    try {
+      const { data, error } = await supabase
+        .from('submissions')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.warn('[Supabase] submissions read error:', error.message);
+        return;
+      }
+
+      if (data) {
+        const formatted = data.map(s => ({
+          id: s.id,
+          eventName: s.event_name || '',
+          bandId: s.band_id || '',
+          bandName: s.band_name || '',
+          membersInfo: Array.isArray(s.members_info) ? s.members_info : [],
+          repName: s.rep_name || '',
+          repContact: s.rep_contact || '',
+          repReg: s.rep_reg || '',
+          driveLink: s.drive_link || '',
+          submittedBy: s.submitted_by || '',
+          createdAt: toISTDateStr(s.created_at),
+          createdAtTimestamp: s.created_at || ''
+        }));
+        setSubmissions(formatted);
+      }
+    } catch (err) {
+      console.error('[Supabase] submissions exception:', err);
+    }
+  }, []);
+
   const refreshAllLiveData = useCallback(async () => {
     await Promise.allSettled([
       fetchLiveBookings(),
       fetchLiveBands(),
       fetchLiveUsers(),
       fetchLiveInstrumentRequests(),
-      fetchLiveInstruments()
+      fetchLiveInstruments(),
+      fetchLiveSubmissions()
     ]);
-  }, [fetchLiveBookings, fetchLiveBands, fetchLiveUsers, fetchLiveInstrumentRequests, fetchLiveInstruments]);
+  }, [fetchLiveBookings, fetchLiveBands, fetchLiveUsers, fetchLiveInstrumentRequests, fetchLiveInstruments, fetchLiveSubmissions]);
 
   // Initial load and Realtime Subscriptions
   useEffect(() => {
@@ -446,6 +494,9 @@ export const AuthProvider = ({ children }) => {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'instruments' }, () => {
         fetchLiveInstruments();
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'submissions' }, () => {
+        fetchLiveSubmissions();
+      })
       .subscribe((status, err) => {
         if (err) console.warn('[Supabase Realtime] subscription issue:', err);
       });
@@ -456,7 +507,7 @@ export const AuthProvider = ({ children }) => {
       window.removeEventListener('focus', handleFocus);
       clearInterval(pollInterval);
     };
-  }, [refreshAllLiveData, fetchLiveBookings, fetchLiveBands, fetchLiveUsers, fetchLiveInstrumentRequests, fetchLiveInstruments]);
+  }, [refreshAllLiveData, fetchLiveBookings, fetchLiveBands, fetchLiveUsers, fetchLiveInstrumentRequests, fetchLiveInstruments, fetchLiveSubmissions]);
 
   const loadUserProfile = async (userId, userEmail) => {
     if (!supabase) return;
@@ -490,6 +541,7 @@ export const AuthProvider = ({ children }) => {
 
         const { areaOfInterest, contactNumber } = unpackProfileMeta(data);
         const instruments = parseInstrumentsList(data.instrument);
+        const coreTenures = parseTenuresList(data.core_tenure);
         const profile = {
           id: data.id,
           name: data.name,
@@ -498,6 +550,8 @@ export const AuthProvider = ({ children }) => {
           role: normalizeClubRole(data.role),
           instrument: instruments.join(', '),
           instruments,
+          coreTenures,
+          coreTenure: coreTenures.join(', '),
           areaOfInterest,
           contactNumber,
           secretKey: data.secret_key,
@@ -540,6 +594,10 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem("vitc_music_all_users", JSON.stringify(allUsers));
   }, [allUsers]);
 
+  useEffect(() => {
+    localStorage.setItem("vitc_music_submissions", JSON.stringify(submissions));
+  }, [submissions]);
+
   // Keep active logged-in user profile synced whenever allUsers updates from admin edits or Supabase Realtime
   useEffect(() => {
     if (!user || !Array.isArray(allUsers) || allUsers.length === 0) return;
@@ -557,6 +615,8 @@ export const AuthProvider = ({ children }) => {
     const nextSecretKey = matched.secretKey || user.secretKey;
     const nextInstruments = matched.instruments || parseInstrumentsList(matched.instrument);
     const nextInstrumentStr = nextInstruments.join(', ');
+    const nextCoreTenures = matched.coreTenures || parseTenuresList(matched.coreTenure);
+    const nextCoreTenureStr = nextCoreTenures.join(', ');
     const nextAreaOfInterest = matched.areaOfInterest ?? user.areaOfInterest ?? '';
     const nextContactNumber = matched.contactNumber ?? user.contactNumber ?? '';
 
@@ -567,6 +627,7 @@ export const AuthProvider = ({ children }) => {
       user.regNumber !== nextReg ||
       user.secretKey !== nextSecretKey ||
       (user.instrument || '') !== nextInstrumentStr ||
+      (user.coreTenure || '') !== nextCoreTenureStr ||
       (user.areaOfInterest || '') !== nextAreaOfInterest ||
       (user.contactNumber || '') !== nextContactNumber ||
       Boolean(user.isAdmin) !== nextIsAdmin ||
@@ -580,6 +641,8 @@ export const AuthProvider = ({ children }) => {
         role: nextRole,
         instrument: nextInstrumentStr,
         instruments: nextInstruments,
+        coreTenures: nextCoreTenures,
+        coreTenure: nextCoreTenureStr,
         areaOfInterest: nextAreaOfInterest,
         contactNumber: nextContactNumber,
         secretKey: nextSecretKey,
@@ -607,6 +670,7 @@ export const AuthProvider = ({ children }) => {
                 name: userData.name,
                 reg_number: userData.regNumber,
                 role: 'Core',
+                core_tenure: parseTenuresList(userData.coreTenures || userData.coreTenure).join(', '),
                 instrument: packInstrumentWithMeta(userData.instruments || userData.instrument, {
                   areaOfInterest: userData.areaOfInterest || '',
                   contactNumber: userData.contactNumber || ''
@@ -669,6 +733,7 @@ export const AuthProvider = ({ children }) => {
 
           const { areaOfInterest, contactNumber } = unpackProfileMeta(profile);
           const instruments = parseInstrumentsList(profile.instrument);
+          const coreTenures = parseTenuresList(profile.core_tenure);
           const loadedUser = {
             id: profile.id,
             name: profile.name,
@@ -677,6 +742,8 @@ export const AuthProvider = ({ children }) => {
             role: normalizeClubRole(profile.role),
             instrument: instruments.join(', '),
             instruments,
+            coreTenures,
+            coreTenure: coreTenures.join(', '),
             areaOfInterest,
             contactNumber,
             secretKey: profile.secret_key,
@@ -1328,12 +1395,16 @@ export const AuthProvider = ({ children }) => {
   const updateAdminUser = async (updatedUser) => {
     const nextInstruments = parseInstrumentsList(updatedUser.instruments ?? updatedUser.instrument);
     const nextInstrumentStr = nextInstruments.join(', ');
+    const nextCoreTenures = parseTenuresList(updatedUser.coreTenures ?? updatedUser.coreTenure);
+    const nextCoreTenureStr = nextCoreTenures.join(', ');
     const nextRole = normalizeClubRole(updatedUser.role);
     const normalizedUser = {
       ...updatedUser,
       role: nextRole,
       instruments: nextInstruments,
       instrument: nextInstrumentStr,
+      coreTenures: nextCoreTenures,
+      coreTenure: nextCoreTenureStr,
       areaOfInterest: (updatedUser.areaOfInterest || '').trim(),
       contactNumber: (updatedUser.contactNumber || '').trim()
     };
@@ -1350,6 +1421,8 @@ export const AuthProvider = ({ children }) => {
         role: nextRole,
         instruments: nextInstruments,
         instrument: nextInstrumentStr,
+        coreTenures: nextCoreTenures,
+        coreTenure: nextCoreTenureStr,
         areaOfInterest: normalizedUser.areaOfInterest,
         contactNumber: normalizedUser.contactNumber,
         secretKey: normalizedUser.secretKey || prev.secretKey,
@@ -1360,22 +1433,32 @@ export const AuthProvider = ({ children }) => {
 
     if (isSupabaseConfigured && supabase) {
       try {
-        const { error } = await supabase
+        const basePayload = {
+          name: normalizedUser.name,
+          email: normalizedUser.email,
+          reg_number: normalizedUser.regNumber,
+          role: nextRole,
+          instrument: packInstrumentWithMeta(nextInstruments, {
+            areaOfInterest: normalizedUser.areaOfInterest,
+            contactNumber: normalizedUser.contactNumber
+          }),
+          secret_key: normalizedUser.secretKey,
+          is_admin: normalizedUser.type === 'Admin',
+          is_verified: normalizedUser.verified === 'Verified'
+        };
+
+        let { error } = await supabase
           .from('profiles')
-          .update({
-            name: normalizedUser.name,
-            email: normalizedUser.email,
-            reg_number: normalizedUser.regNumber,
-            role: nextRole,
-            instrument: packInstrumentWithMeta(nextInstruments, {
-              areaOfInterest: normalizedUser.areaOfInterest,
-              contactNumber: normalizedUser.contactNumber
-            }),
-            secret_key: normalizedUser.secretKey,
-            is_admin: normalizedUser.type === 'Admin',
-            is_verified: normalizedUser.verified === 'Verified'
-          })
+          .update({ ...basePayload, core_tenure: nextCoreTenureStr })
           .eq('id', normalizedUser.id);
+
+        if (error && /core_tenure/i.test(error.message || '')) {
+          const retry = await supabase
+            .from('profiles')
+            .update(basePayload)
+            .eq('id', normalizedUser.id);
+          error = retry.error;
+        }
         if (error) {
           console.error("Update profile in Supabase error:", error);
           showToast(`Failed to sync profile update: ${error.message}`, "error");
@@ -1525,6 +1608,97 @@ export const AuthProvider = ({ children }) => {
     return instrumentRequests.filter(req => isUserInstrumentRequest(req, user));
   }, [instrumentRequests, user, isUserInstrumentRequest]);
 
+  // ---------------- EVENT SUBMISSIONS ACTIONS ----------------
+  const addSubmission = async (newSubmission) => {
+    const todayStr = getTodayIST();
+    const record = {
+      id: getNextLinearId(submissions, 'SUB', 4),
+      eventName: (newSubmission.eventName || '').trim(),
+      bandId: newSubmission.bandId || '',
+      bandName: (newSubmission.bandName || '').trim(),
+      membersInfo: Array.isArray(newSubmission.membersInfo) ? newSubmission.membersInfo : [],
+      repName: (newSubmission.repName || '').trim(),
+      repContact: (newSubmission.repContact || '').trim(),
+      repReg: (newSubmission.repReg || '').trim().toUpperCase(),
+      driveLink: (newSubmission.driveLink || '').trim(),
+      submittedBy: user?.id || user?.regNumber || user?.email || '',
+      createdAt: todayStr,
+      createdAtTimestamp: new Date().toISOString()
+    };
+
+    setSubmissions(prev => [record, ...prev]);
+
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { error } = await supabase
+          .from('submissions')
+          .insert({
+            id: record.id,
+            event_name: record.eventName,
+            band_id: record.bandId || null,
+            band_name: record.bandName,
+            members_info: record.membersInfo,
+            rep_name: record.repName,
+            rep_contact: record.repContact,
+            rep_reg: record.repReg,
+            drive_link: record.driveLink,
+            submitted_by: record.submittedBy || null
+          });
+
+        if (error) {
+          setSubmissions(prev => prev.filter(s => s.id !== record.id));
+          console.error("Submission sync error:", error);
+          showToast(`Failed to submit entry: ${error.message}`, "error");
+          return null;
+        }
+        notifyCrossTab('submissions');
+      } catch (err) {
+        setSubmissions(prev => prev.filter(s => s.id !== record.id));
+        console.error("Submission exception:", err);
+        showToast("Failed to sync submission to server", "error");
+        return null;
+      }
+    }
+
+    showToast(`Submitted ${record.bandName} for ${record.eventName}!`);
+    return record;
+  };
+
+  const deleteSubmission = async (id) => {
+    setSubmissions(prev => prev.filter(s => s.id !== id));
+
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { error } = await supabase
+          .from('submissions')
+          .delete()
+          .eq('id', id);
+        if (error) {
+          console.error("Delete submission error:", error);
+          showToast(`Failed to delete submission: ${error.message}`, "error");
+          fetchLiveSubmissions();
+          return;
+        }
+        notifyCrossTab('submissions');
+      } catch (err) {
+        console.error("Delete submission exception:", err);
+      }
+    }
+
+    showToast("Submission removed", "info");
+  };
+
+  const mySubmissions = useMemo(() => {
+    if (!user) return [];
+    const userReg = (user.regNumber || '').trim().toUpperCase();
+    const userId = (user.id || '').trim();
+    return submissions.filter(s =>
+      (userId && s.submittedBy === userId) ||
+      (userReg && (s.repReg || '').trim().toUpperCase() === userReg) ||
+      myBands.some(b => (b.id && s.bandId && b.id === s.bandId) || (b.name && s.bandName && b.name.toLowerCase() === s.bandName.toLowerCase()))
+    );
+  }, [submissions, user, myBands]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -1540,6 +1714,10 @@ export const AuthProvider = ({ children }) => {
         instrumentRequests,
         myInstrumentRequests,
         isUserInstrumentRequest,
+        submissions,
+        mySubmissions,
+        addSubmission,
+        deleteSubmission,
         allUsers,
         toast,
         setToast,

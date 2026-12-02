@@ -6,6 +6,7 @@ import { MemberBands } from './MemberBands';
 import { MemberBookings } from './MemberBookings';
 import { MemberSlot } from './MemberSlot';
 import { MemberInstruments } from './MemberInstruments';
+import { MemberSubmissions } from './MemberSubmissions';
 import { AdminPanel } from './AdminPanel';
 import { ContentManager } from './ContentManager';
 import { 
@@ -20,7 +21,8 @@ import {
   FileEdit,
   UsersRound,
   BookMarked,
-  Settings
+  Settings,
+  Send
 } from 'lucide-react';
 
 // Access guard shown when a regular member tries to visit an admin-only tab
@@ -142,6 +144,7 @@ export const MemberDashboard = ({ subTab = 'profile', onOpenAuthModal, onTabChan
     { id: 'bookings',    label: 'My Bookings',         icon: Clock },
     { id: 'slot',        label: 'Book a Slot',         icon: BookMarked },
     { id: 'instruments', label: 'Instrument Requests', icon: Guitar },
+    { id: 'submissions', label: 'Submissions',         icon: Send },
   ];
 
   const adminTabs = [
@@ -149,6 +152,7 @@ export const MemberDashboard = ({ subTab = 'profile', onOpenAuthModal, onTabChan
     { id: 'manage-bands',       label: 'Manage Bands',       icon: Disc },
     { id: 'manage-bookings',    label: 'Manage Bookings',    icon: Clock },
     { id: 'manage-instruments', label: 'Manage Instruments', icon: Guitar },
+    { id: 'manage-submissions', label: 'Manage Submissions', icon: Send },
     { id: 'manage-content',     label: 'Update Content',     icon: FileEdit },
   ];
 
@@ -163,6 +167,7 @@ export const MemberDashboard = ({ subTab = 'profile', onOpenAuthModal, onTabChan
         case 'manage-bands':
         case 'manage-bookings':
         case 'manage-instruments':
+        case 'manage-submissions':
           return <AdminPanel activeSection={activeSubTab} onSectionChange={handleSubTabSelect} />;
         case 'manage-content':
           return <ContentManager />;
@@ -179,6 +184,7 @@ export const MemberDashboard = ({ subTab = 'profile', onOpenAuthModal, onTabChan
       case 'bookings':     return <MemberBookings />;
       case 'slot':         return <MemberSlot />;
       case 'instruments':  return <MemberInstruments />;
+      case 'submissions':  return <MemberSubmissions />;
       default:             return <MemberProfile setActiveMemberSubTab={handleSubTabSelect} />;
     }
   };

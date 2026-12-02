@@ -1,3 +1,5 @@
+export const DEFAULT_CORE_TENURE = '2026-2027';
+
 export const DEFAULT_MEMBER_INSTRUMENTS = [
   'Vocals (Western)',
   'Vocals (Carnatic / Classical)',
@@ -70,6 +72,27 @@ export const unpackProfileMeta = (row) => {
   }
 
   return { areaOfInterest, contactNumber };
+};
+
+/**
+ * Parses a comma-separated core tenure string or array into up to 2 unique tenure labels.
+ */
+export const parseTenuresList = (val) => {
+  const rawList = Array.isArray(val)
+    ? val
+    : (typeof val === 'string' ? val.split(',') : []);
+  const seen = new Set();
+  const result = [];
+  for (const item of rawList) {
+    const clean = String(item || '').trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(clean);
+    if (result.length >= 2) break;
+  }
+  return result;
 };
 
 /**

@@ -26,6 +26,7 @@ const normalizeTab = (raw) => {
     'bookings': 'member-bookings',
     'slot': 'member-slot',
     'instruments': 'member-instruments',
+    'submissions': 'member-submissions',
     'dashboard': 'member-dashboard',
     'admin': 'manage-bookings',
     'users': 'manage-users',
@@ -110,6 +111,8 @@ export function AppContent() {
         return <MemberDashboard subTab="slot" onOpenAuthModal={() => setAuthModalOpen(true)} onTabChange={setActiveTab} />;
       case 'member-instruments':
         return <MemberDashboard subTab="instruments" onOpenAuthModal={() => setAuthModalOpen(true)} onTabChange={setActiveTab} />;
+      case 'member-submissions':
+        return <MemberDashboard subTab="submissions" onOpenAuthModal={() => setAuthModalOpen(true)} onTabChange={setActiveTab} />;
 
       // Admin-only pages (dashboard guards access internally)
       case 'manage-users':
@@ -120,6 +123,8 @@ export function AppContent() {
         return <MemberDashboard subTab="manage-bookings" onOpenAuthModal={() => setAuthModalOpen(true)} onTabChange={setActiveTab} />;
       case 'manage-instruments':
         return <MemberDashboard subTab="manage-instruments" onOpenAuthModal={() => setAuthModalOpen(true)} onTabChange={setActiveTab} />;
+      case 'manage-submissions':
+        return <MemberDashboard subTab="manage-submissions" onOpenAuthModal={() => setAuthModalOpen(true)} onTabChange={setActiveTab} />;
       case 'manage-content':
         return <MemberDashboard subTab="manage-content" onOpenAuthModal={() => setAuthModalOpen(true)} onTabChange={setActiveTab} />;
 
