@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useAuth, isUserInBand } from '../../context/AuthContext';
 import { useContent } from '../../context/ContentContext';
 import { DEFAULT_MEMBER_INSTRUMENTS, DEFAULT_CORE_TENURE, parseInstrumentsList, parseTenuresList, normalizeClubRole } from '../../lib/profileUtils';
-import { Users, Search, Guitar, Phone, Sparkles, X } from 'lucide-react';
+import { Users, Search, Phone, Sparkles, X } from 'lucide-react';
 
 export const MemberDirectory = () => {
   const { user, allUsers, bands } = useAuth();
@@ -167,7 +167,6 @@ export const MemberDirectory = () => {
                                   color: '#BAE6FD'
                                 }}
                               >
-                                <Guitar className="w-3 h-3" style={{ color: 'var(--blue-sky)' }} />
                                 {inst}
                               </span>
                             ))}
