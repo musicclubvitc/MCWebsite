@@ -178,7 +178,8 @@ returns boolean as $$
 begin
   return exists (
     select 1 from public.profiles
-    where user_id = auth.uid() and is_admin = true
+    where (user_id::text = auth.uid()::text or id::text = auth.uid()::text)
+      and is_admin = true
   );
 end;
 $$ language plpgsql security definer;
