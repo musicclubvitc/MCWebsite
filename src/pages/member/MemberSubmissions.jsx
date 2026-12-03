@@ -16,6 +16,7 @@ export const MemberSubmissions = () => {
   const [repReg, setRepReg] = useState(user?.regNumber || '');
   const [selectedBandId, setSelectedBandId] = useState('');
   const [driveLink, setDriveLink] = useState('');
+  const [setlist, setSetlist] = useState('');
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -39,6 +40,7 @@ export const MemberSubmissions = () => {
     setRepReg(user?.regNumber || '');
     setSelectedBandId(myBands[0]?.id || myBands[0]?.name || '');
     setDriveLink('');
+    setSetlist('');
     setShowForm(true);
   };
 
@@ -87,7 +89,8 @@ export const MemberSubmissions = () => {
       repName: repName.trim(),
       repContact: repContact.trim(),
       repReg: repReg.trim().toUpperCase(),
-      driveLink: cleanLink
+      driveLink: cleanLink,
+      setlist: setlist.trim()
     });
     setIsSubmitting(false);
 
@@ -248,6 +251,20 @@ export const MemberSubmissions = () => {
                 </div>
               </div>
 
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#CBD5E1', marginBottom: '4px' }}>
+                  Setlist
+                </label>
+                <textarea
+                  rows={3}
+                  value={setlist}
+                  onChange={(e) => setSetlist(e.target.value)}
+                  placeholder={'e.g.\n1. Song One\n2. Song Two'}
+                  className="input-field"
+                  style={{ resize: 'vertical', minHeight: '76px' }}
+                />
+              </div>
+
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
                 <button
                   type="button"
@@ -336,6 +353,15 @@ export const MemberSubmissions = () => {
                   <div style={{ fontSize: '0.78rem', color: '#94A3B8', display: 'flex', alignItems: 'center', gap: '5px' }}>
                     <Users className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                     <span>{sub.membersInfo.length} band members included</span>
+                  </div>
+                )}
+
+                {sub.setlist && (
+                  <div style={{ fontSize: '0.8rem', color: '#CBD5E1', background: 'rgba(2, 6, 23, 0.45)', padding: '8px 10px', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.15)', whiteSpace: 'pre-line' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--blue-sky)', textTransform: 'uppercase', display: 'block', marginBottom: '2px' }}>
+                      Setlist
+                    </span>
+                    {sub.setlist}
                   </div>
                 )}
 

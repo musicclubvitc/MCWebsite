@@ -5,16 +5,25 @@ import { DEFAULT_MEMBER_INSTRUMENTS, DEFAULT_CORE_TENURE, parseInstrumentsList, 
 import { Users, Search, Phone, Sparkles, X } from 'lucide-react';
 
 export const MemberDirectory = () => {
-  const { user, allUsers, bands } = useAuth();
+  const { user, isAdmin, allUsers, bands } = useAuth();
   const { content } = useContent();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [instrumentFilter, setInstrumentFilter] = useState('All');
+  const [tenureFilter, setTenureFilter] = useState('All');
 
   const instrumentOptions = useMemo(() => {
     const configured = content?.memberInstrumentOptions;
     return Array.isArray(configured) && configured.length > 0 ? configured : DEFAULT_MEMBER_INSTRUMENTS;
   }, [content?.memberInstrumentOptions]);
+
+  const allAvailableTenures = useMemo(() => {
+    const set = new Set();
+    (allUsers || []).forEach(u => {
+      parseTenuresList(u.coreTenures || u.coreTenure).forEach(t => set.add(t));
+    });
+    return Array.from(set).sort().reverse();
+  }, [allUsers]);
 
   const activeUserTenures = useMemo(() => {
     const userTenures = parseTenuresList(user?.coreTenures || user?.coreTenure);
@@ -28,11 +37,16 @@ export const MemberDirectory = () => {
     return (allUsers || [])
       .filter(u => u.verified === 'Verified' || u.type === 'Admin')
       .filter(u => {
+        if (isAdmin) {
+          if (tenureFilter === 'All') return true;
+          const memberTenures = parseTenuresList(u.coreTenures || u.coreTenure);
+          return memberTenures.some(t => t.toLowerCase() === tenureFilter.toLowerCase());
+        }
         if (allowedTenuresLower.length === 0) return true;
         const memberTenures = parseTenuresList(u.coreTenures || u.coreTenure);
         return memberTenures.some(t => allowedTenuresLower.includes(t.toLowerCase()));
       });
-  }, [allUsers, activeUserTenures]);
+  }, [allUsers, activeUserTenures, isAdmin, tenureFilter]);
 
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -61,7 +75,9 @@ export const MemberDirectory = () => {
             Club Member Directory
           </h2>
           <p style={{ color: '#94A3B8', fontSize: '0.88rem', marginTop: '2px' }}>
-            Showing verified musicians in {activeUserTenures.length > 0 ? `Core Tenure: ${activeUserTenures.join(', ')}` : 'your tenure'} ({filteredMembers.length})
+            {isAdmin
+              ? `Showing verified musicians across all tenures (${filteredMembers.length})`
+              : `Showing verified musicians in ${activeUserTenures.length > 0 ? `Core Tenure: ${activeUserTenures.join(', ')}` : 'your tenure'} (${filteredMembers.length})`}
           </p>
         </div>
       </div>
@@ -99,6 +115,20 @@ export const MemberDirectory = () => {
             <option key={inst} value={inst}>{inst}</option>
           ))}
         </select>
+
+        {isAdmin && (
+          <select
+            value={tenureFilter}
+            onChange={(e) => setTenureFilter(e.target.value)}
+            className="input-field"
+            style={{ width: 'auto', minWidth: '170px', fontSize: '0.86rem' }}
+          >
+            <option value="All">All Tenures</option>
+            {allAvailableTenures.map((ten) => (
+              <option key={ten} value={ten}>{ten}</option>
+            ))}
+          </select>
+        )}
       </div>
 
       {/* Directory Table */}

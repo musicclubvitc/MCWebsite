@@ -237,6 +237,7 @@ create table if not exists public.submissions (
   rep_contact text not null,
   rep_reg text not null,
   drive_link text not null,
+  setlist text,
   submitted_by text,
   created_at timestamptz default now()
 );

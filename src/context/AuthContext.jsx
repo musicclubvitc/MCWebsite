@@ -387,6 +387,7 @@ export const AuthProvider = ({ children }) => {
           repContact: s.rep_contact || '',
           repReg: s.rep_reg || '',
           driveLink: s.drive_link || '',
+          setlist: s.setlist || '',
           submittedBy: s.submitted_by || '',
           createdAt: toISTDateStr(s.created_at),
           createdAtTimestamp: s.created_at || ''
@@ -1621,6 +1622,7 @@ export const AuthProvider = ({ children }) => {
       repContact: (newSubmission.repContact || '').trim(),
       repReg: (newSubmission.repReg || '').trim().toUpperCase(),
       driveLink: (newSubmission.driveLink || '').trim(),
+      setlist: (newSubmission.setlist || '').trim(),
       submittedBy: user?.id || user?.regNumber || user?.email || '',
       createdAt: todayStr,
       createdAtTimestamp: new Date().toISOString()
@@ -1630,20 +1632,29 @@ export const AuthProvider = ({ children }) => {
 
     if (isSupabaseConfigured && supabase) {
       try {
-        const { error } = await supabase
+        const basePayload = {
+          id: record.id,
+          event_name: record.eventName,
+          band_id: record.bandId || null,
+          band_name: record.bandName,
+          members_info: record.membersInfo,
+          rep_name: record.repName,
+          rep_contact: record.repContact,
+          rep_reg: record.repReg,
+          drive_link: record.driveLink,
+          submitted_by: record.submittedBy || null
+        };
+
+        let { error } = await supabase
           .from('submissions')
-          .insert({
-            id: record.id,
-            event_name: record.eventName,
-            band_id: record.bandId || null,
-            band_name: record.bandName,
-            members_info: record.membersInfo,
-            rep_name: record.repName,
-            rep_contact: record.repContact,
-            rep_reg: record.repReg,
-            drive_link: record.driveLink,
-            submitted_by: record.submittedBy || null
-          });
+          .insert({ ...basePayload, setlist: record.setlist });
+
+        if (error && /setlist/i.test(error.message || '')) {
+          const retry = await supabase
+            .from('submissions')
+            .insert(basePayload);
+          error = retry.error;
+        }
 
         if (error) {
           setSubmissions(prev => prev.filter(s => s.id !== record.id));

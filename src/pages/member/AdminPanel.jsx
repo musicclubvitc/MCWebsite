@@ -2827,6 +2827,28 @@ export const AdminPanel = ({ activeSection = 'manage-bookings', onSectionChange 
                           </span>
                         </div>
 
+                        {sub.setlist && (
+                          <div>
+                            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', marginBottom: '6px' }}>
+                              Setlist
+                            </div>
+                            <div
+                              style={{
+                                padding: '10px 12px',
+                                borderRadius: '8px',
+                                background: 'rgba(15, 23, 42, 0.8)',
+                                border: '1px solid rgba(56, 189, 248, 0.2)',
+                                color: '#E2E8F0',
+                                fontSize: '0.84rem',
+                                whiteSpace: 'pre-line',
+                                lineHeight: '1.5'
+                              }}
+                            >
+                              {sub.setlist}
+                            </div>
+                          </div>
+                        )}
+
                         <div>
                           <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', marginBottom: '8px' }}>
                             Band Members ({memberRows.length})
