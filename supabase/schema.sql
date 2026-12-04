@@ -200,7 +200,7 @@ create policy "Admins can delete bands" on public.bands for delete using (public
 
 create policy "Band members viewable by everyone" on public.band_members for select using (true);
 create policy "Authenticated users can add band members" on public.band_members for insert with check (auth.role() = 'authenticated' or auth.uid() is not null);
-create policy "Admins can manage band members" on public.band_members for all using (public.is_admin());
+create policy "Admins and authenticated users can manage band members" on public.band_members for all using (public.is_admin() or auth.role() = 'authenticated');
 
 -- 3. Slot Bookings:
 -- Public can view calendar slots; authenticated users can create bookings; admins can approve/block/delete.

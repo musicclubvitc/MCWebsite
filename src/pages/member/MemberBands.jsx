@@ -6,12 +6,18 @@ import {
   Users, 
   X, 
   CheckCircle2, 
-  AlertCircle
+  AlertCircle,
+  Edit3,
+  Trash2
 } from 'lucide-react';
 
 export const MemberBands = () => {
-  const { myBands, addBand, user, allUsers, showToast } = useAuth();
+  const { myBands, addBand, updateAdminBand, user, isAdmin, allUsers } = useAuth();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingBand, setEditingBand] = useState(null);
+  const [editMembers, setEditMembers] = useState([]);
+  const [editError, setEditError] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   // Form State
   const [memberCount, setMemberCount] = useState(5);
@@ -153,6 +159,86 @@ export const MemberBands = () => {
     setIsModalOpen(false);
   };
 
+  const isBandCreator = (band) => {
+    if (!band || !user) return false;
+    if (isAdmin) return true;
+    const creatorName = (band.madeBy || band.leader || '').trim().toLowerCase();
+    const userName = (user.name || '').trim().toLowerCase();
+    return Boolean(creatorName && userName && creatorName === userName);
+  };
+
+  const openEditBandModal = (band) => {
+    const initialMembers = Array.isArray(band.members) && band.members.length > 0
+      ? band.members.map(m => ({
+          name: m.name || '',
+          reg: m.reg || '',
+          key: m.key || ''
+        }))
+      : (band.memberNames || []).map((name, idx) => ({
+          name: name || '',
+          reg: band.registerNumbers?.[idx] || '',
+          key: band.secretKeys?.[idx] || ''
+        }));
+    setEditingBand(band);
+    setEditMembers(initialMembers);
+    setEditError('');
+  };
+
+  const handleSaveEditedMembers = async (e) => {
+    e.preventDefault();
+    if (!editingBand) return;
+    setEditError('');
+
+    if (editMembers.length < 3 || editMembers.length > 9) {
+      setEditError('A band must have between 3 and 9 members.');
+      return;
+    }
+
+    const hasEmpty = editMembers.some(m => !m.name.trim() || !m.reg.trim() || !m.key.trim());
+    if (hasEmpty) {
+      setEditError('Please enter name, register number, and secret key for all members.');
+      return;
+    }
+
+    for (let i = 0; i < editMembers.length; i++) {
+      const m = editMembers[i];
+      const matched = findVerifiedMemberByKey(m.key);
+      if (!matched) {
+        setEditError(`Member ${i + 1} (${m.name.trim()}): Secret key does not match any club member account.`);
+        return;
+      }
+      if (matched.__unverified) {
+        setEditError(`Member ${i + 1} (${matched.name}): This member account is not yet verified by an admin.`);
+        return;
+      }
+      if (matched.regNumber && m.reg.trim().toUpperCase() !== matched.regNumber.trim().toUpperCase()) {
+        setEditError(`Member ${i + 1}: Register number (${m.reg.trim()}) does not match the verified account for this secret key (${matched.regNumber}).`);
+        return;
+      }
+    }
+
+    const resolvedMembers = editMembers.map(m => {
+      const matched = findVerifiedMemberByKey(m.key);
+      return {
+        name: m.name.trim(),
+        reg: m.reg.trim().toUpperCase(),
+        key: matched?.secretKey || m.key.trim()
+      };
+    });
+
+    setIsSavingEdit(true);
+    await updateAdminBand({
+      ...editingBand,
+      memberCount: resolvedMembers.length,
+      members: resolvedMembers,
+      memberNames: resolvedMembers.map(m => m.name),
+      registerNumbers: resolvedMembers.map(m => m.reg),
+      secretKeys: resolvedMembers.map(m => m.key)
+    });
+    setIsSavingEdit(false);
+    setEditingBand(null);
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
       
@@ -238,8 +324,29 @@ export const MemberBands = () => {
                   </div>
                 </div>
 
-                <div className="badge-sky" style={{ fontSize: '0.78rem' }}>
-                  Registered {band.createdAt || '2026-10-15'}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  {isBandCreator(band) && (
+                    <button
+                      type="button"
+                      onClick={() => openEditBandModal(band)}
+                      className="btn-ghost"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        fontSize: '0.78rem',
+                        padding: '6px 12px',
+                        borderColor: 'rgba(56, 189, 248, 0.35)',
+                        color: 'var(--blue-sky)'
+                      }}
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      Edit Members
+                    </button>
+                  )}
+                  <div className="badge-sky" style={{ fontSize: '0.78rem' }}>
+                    Registered {band.createdAt || '2026-10-15'}
+                  </div>
                 </div>
               </div>
 
@@ -535,6 +642,194 @@ export const MemberBands = () => {
                 Form Now
               </button>
 
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT BAND MEMBERS MODAL (for Band Creator) */}
+      {editingBand && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            backgroundColor: 'rgba(9, 14, 25, 0.85)',
+            backdropFilter: 'blur(8px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px'
+          }}
+        >
+          <div
+            className="glass-panel"
+            style={{
+              width: '100%',
+              maxWidth: '680px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              padding: '32px',
+              backgroundColor: '#0F172A',
+              position: 'relative',
+              borderRadius: '16px'
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setEditingBand(null)}
+              style={{
+                position: 'absolute',
+                top: '20px',
+                right: '20px',
+                background: 'none',
+                border: 'none',
+                color: '#94A3B8',
+                cursor: 'pointer'
+              }}
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <h3 className="font-display font-bold text-2xl" style={{ color: '#F8FAFC', marginBottom: '4px' }}>
+              EDIT BAND MEMBERS
+            </h3>
+            <p style={{ color: '#94A3B8', fontSize: '0.85rem', marginBottom: '20px' }}>
+              Updating lineup for <strong style={{ color: 'var(--blue-sky)' }}>{editingBand.name}</strong> (3–9 verified members)
+            </p>
+
+            {editError && (
+              <div style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.4)', color: '#fca5a5', padding: '10px 14px', borderRadius: '8px', fontSize: '0.84rem', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+                <span>{editError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveEditedMembers} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <span style={{ fontSize: '0.84rem', color: '#CBD5E1', fontWeight: 600 }}>
+                  Members ({editMembers.length}/9)
+                </span>
+                {editMembers.length < 9 && (
+                  <button
+                    type="button"
+                    onClick={() => setEditMembers(prev => [...prev, { name: '', reg: '', key: '' }])}
+                    className="btn-ghost"
+                    style={{ fontSize: '0.78rem', padding: '5px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Member
+                  </button>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {editMembers.map((m, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))',
+                      gap: '10px',
+                      padding: '12px',
+                      background: 'rgba(255, 255, 255, 0.02)',
+                      borderRadius: '8px',
+                      border: '1px solid var(--blue-border)',
+                      alignItems: 'end'
+                    }}
+                  >
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.72rem', color: '#94A3B8', marginBottom: '4px' }}>
+                        Member {idx + 1} name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder={`Member ${idx + 1} name`}
+                        value={m.name}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setEditMembers(prev => prev.map((item, i) => i === idx ? { ...item, name: val } : item));
+                        }}
+                        className="input-field"
+                        style={{ paddingBlock: '6px', fontSize: '0.85rem' }}
+                      />
+                    </div>
+
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.72rem', color: '#94A3B8', marginBottom: '4px' }}>
+                        Register number {idx + 1}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder={`Register number ${idx + 1}`}
+                        value={m.reg}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setEditMembers(prev => prev.map((item, i) => i === idx ? { ...item, reg: val } : item));
+                        }}
+                        className="input-field"
+                        style={{ paddingBlock: '6px', fontSize: '0.85rem' }}
+                      />
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '6px', alignItems: 'end' }}>
+                      <div style={{ flex: 1 }}>
+                        <label style={{ display: 'block', fontSize: '0.72rem', color: '#94A3B8', marginBottom: '4px' }}>
+                          Member {idx + 1} key *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder={`Secret key`}
+                          value={m.key}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setEditMembers(prev => prev.map((item, i) => i === idx ? { ...item, key: val } : item));
+                          }}
+                          className="input-field"
+                          style={{ paddingBlock: '6px', fontSize: '0.85rem', fontFamily: 'monospace' }}
+                        />
+                      </div>
+                      {editMembers.length > 3 && (
+                        <button
+                          type="button"
+                          onClick={() => setEditMembers(prev => prev.filter((_, i) => i !== idx))}
+                          style={{
+                            background: 'rgba(239, 68, 68, 0.1)',
+                            border: '1px solid rgba(239, 68, 68, 0.35)',
+                            color: '#f87171',
+                            borderRadius: '8px',
+                            padding: '7px 8px',
+                            cursor: 'pointer'
+                          }}
+                          title="Remove member"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setEditingBand(null)}
+                  className="btn-ghost"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingEdit}
+                  className="btn-primary"
+                  style={{ padding: '10px 24px', fontSize: '0.9rem' }}
+                >
+                  {isSavingEdit ? 'Saving...' : 'Save Band Members'}
+                </button>
+              </div>
             </form>
           </div>
         </div>

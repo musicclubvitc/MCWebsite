@@ -943,11 +943,10 @@ export const AuthProvider = ({ children }) => {
 
   const updateAdminBand = async (updatedBand) => {
     setBands(prev => prev.map(b => b.id === updatedBand.id ? updatedBand : b));
-    showToast(`Updated band "${updatedBand.name}"`);
 
     if (isSupabaseConfigured && supabase) {
       try {
-        await supabase
+        const { error: bandErr } = await supabase
           .from('bands')
           .update({
             name: updatedBand.name,
@@ -956,20 +955,49 @@ export const AuthProvider = ({ children }) => {
           })
           .eq('id', updatedBand.id);
 
+        if (bandErr) {
+          console.error("Update band in Supabase error:", bandErr);
+          showToast(`Failed to update band: ${bandErr.message}`, "error");
+          fetchLiveBands();
+          return;
+        }
+
         if (updatedBand.members) {
-          await supabase.from('band_members').delete().eq('band_id', updatedBand.id);
+          const { error: delErr } = await supabase
+            .from('band_members')
+            .delete()
+            .eq('band_id', updatedBand.id);
+          if (delErr) {
+            console.error("Delete old band_members error:", delErr);
+            showToast(`Failed to update band members: ${delErr.message}`, "error");
+            fetchLiveBands();
+            return;
+          }
+
           const memberRows = updatedBand.members.map(m => ({
             band_id: updatedBand.id,
             member_name: m.name,
             register_number: m.reg,
             secret_key: m.key
           }));
-          await supabase.from('band_members').insert(memberRows);
+          const { error: insErr } = await supabase.from('band_members').insert(memberRows);
+          if (insErr) {
+            console.error("Insert updated band_members error:", insErr);
+            showToast(`Failed to save band members: ${insErr.message}`, "error");
+            fetchLiveBands();
+            return;
+          }
         }
+        notifyCrossTab('bands');
       } catch (err) {
         console.error("Update band in Supabase error:", err);
+        showToast("Failed to sync band changes to server", "error");
+        fetchLiveBands();
+        return;
       }
     }
+
+    showToast(`Updated band "${updatedBand.name}"`);
   };
 
   const deleteAdminBand = async (bandId) => {
