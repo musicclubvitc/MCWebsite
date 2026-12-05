@@ -1677,6 +1677,26 @@ export const AuthProvider = ({ children }) => {
           .from('submissions')
           .insert({ ...basePayload, setlist: record.setlist });
 
+        if (error && error.code === '23505') {
+          const { data: existingIds } = await supabase.from('submissions').select('id');
+          const nextId = existingIds && existingIds.length > 0
+            ? getNextLinearId(existingIds, 'SUB', 4)
+            : `SUB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+          const finalId = nextId === record.id
+            ? `SUB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`
+            : nextId;
+
+          const oldId = record.id;
+          record.id = finalId;
+          basePayload.id = finalId;
+          setSubmissions(prev => prev.map(s => (s.id === oldId ? { ...s, id: finalId } : s)));
+
+          const retryPk = await supabase
+            .from('submissions')
+            .insert({ ...basePayload, setlist: record.setlist });
+          error = retryPk.error;
+        }
+
         if (error && /setlist/i.test(error.message || '')) {
           const retry = await supabase
             .from('submissions')
