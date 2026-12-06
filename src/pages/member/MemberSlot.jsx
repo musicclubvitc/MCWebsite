@@ -22,7 +22,9 @@ const TIME_SLOTS = [
 ];
 
 const ADMIN_EXTRA_SLOTS = [
-  '05:00 AM - 07:55 AM',
+  '05:00 AM - 05:55 AM',
+  '06:00 AM - 06:55 AM',
+  '07:00 AM - 07:55 AM',
   '09:00 PM - 11:55 PM',
 ];
 
