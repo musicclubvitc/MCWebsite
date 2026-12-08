@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Clock, Info, X, Printer, Download, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Clock, Info, X, Printer, Download, AlertTriangle, RefreshCw, Trash2 } from 'lucide-react';
 import { BookingPrintSlip } from '../../components/BookingPrintSlip';
+import { ConfirmModal } from '../../components/ConfirmModal';
 import { getBookingDeltaInfo } from '../../lib/bookingUtils';
 
 export const MemberBookings = () => {
-  const { bookings, user, myBookings, refreshLiveBookings, showToast } = useAuth();
+  const { user, myBookings, deleteBooking, refreshLiveBookings, showToast } = useAuth();
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [printBooking, setPrintBooking] = useState(null);
+  const [confirmDeleteBooking, setConfirmDeleteBooking] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const handleRefresh = async () => {
@@ -67,7 +69,7 @@ export const MemberBookings = () => {
               {/* Table Header */}
               <div style={{
                 display: 'grid',
-                gridTemplateColumns: '50px 1.1fr 1.3fr 0.9fr 1.3fr 1fr 90px',
+                gridTemplateColumns: '50px 1.1fr 1.3fr 0.9fr 1.3fr 1fr 130px',
                 background: 'rgba(15, 23, 42, 0.95)',
                 borderBottom: '1px solid var(--blue-border)',
                 padding: '14px 20px',
@@ -97,7 +99,7 @@ export const MemberBookings = () => {
                     key={booking.id || idx}
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: '50px 1.1fr 1.3fr 0.9fr 1.3fr 1fr 90px',
+                      gridTemplateColumns: '50px 1.1fr 1.3fr 0.9fr 1.3fr 1fr 130px',
                       padding: '14px 20px',
                       alignItems: 'center',
                       gap: '12px',
@@ -190,6 +192,21 @@ export const MemberBookings = () => {
                         }}
                       >
                         Details
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteBooking(booking)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: '#f87171',
+                          cursor: 'pointer',
+                          padding: '4px',
+                          display: 'flex',
+                          alignItems: 'center'
+                        }}
+                        title="Delete Booking"
+                      >
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -395,6 +412,25 @@ export const MemberBookings = () => {
           approverDate={printBooking?.approvedAt || printBooking?.createdAt}
         />
       )}
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmModal
+        isOpen={Boolean(confirmDeleteBooking)}
+        title="Delete Booking"
+        message={confirmDeleteBooking ? `Are you sure you want to delete your booking on ${confirmDeleteBooking.date} (${confirmDeleteBooking.timeSlot})?` : ''}
+        confirmText="Delete"
+        variant="danger"
+        onConfirm={async () => {
+          if (confirmDeleteBooking) {
+            await deleteBooking(confirmDeleteBooking.id);
+            if (selectedBooking?.id === confirmDeleteBooking.id) {
+              setSelectedBooking(null);
+            }
+            setConfirmDeleteBooking(null);
+          }
+        }}
+        onCancel={() => setConfirmDeleteBooking(null)}
+      />
 
     </div>
   );

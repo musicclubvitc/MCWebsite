@@ -120,7 +120,7 @@ function todayStr() {
 }
 
 export const MemberSlot = () => {
-  const { isAdmin, addBooking, bookings, myBands, user, showToast, refreshLiveBookings } = useAuth();
+  const { isAdmin, addBooking, bookings, bands, myBands, user, showToast, refreshLiveBookings } = useAuth();
 
   const [selectedDate, setSelectedDate] = useState(todayStr());
   const [startSlot, setStartSlot] = useState('');
@@ -143,11 +143,29 @@ export const MemberSlot = () => {
   const modes = isAdmin ? ADMIN_MODES : BOOKING_MODES;
   const availableSlots = isAdmin ? [...TIME_SLOTS, ...ADMIN_EXTRA_SLOTS] : TIME_SLOTS;
 
+  const isAdminOnlyInterval = (start, end) => {
+    if (!start && !end) return false;
+    if (ADMIN_EXTRA_SLOTS.includes(start) || ADMIN_EXTRA_SLOTS.includes(end)) return true;
+    const sMin = start ? parseTimeToMinutes(start.split(' - ')[0]) : null;
+    const eMin = end ? parseTimeToMinutes(end.split(' - ')[1]) : null;
+    return ADMIN_EXTRA_SLOTS.some(extra => {
+      const [es, ee] = extra.split(' - ');
+      const esMin = parseTimeToMinutes(es);
+      const eeMin = parseTimeToMinutes(ee);
+      if (sMin !== null && sMin >= esMin && sMin < eeMin) return true;
+      if (eMin !== null && eMin > esMin && eMin <= eeMin) return true;
+      return false;
+    });
+  };
+
+  const usingAllBandsForAdminSlot = Boolean(isAdmin && isAdminOnlyInterval(startSlot, endSlot));
+  const selectableBands = usingAllBandsForAdminSlot ? (bands || []) : (myBands || []);
+
   useEffect(() => {
-    if (myBands.length > 0 && (!selectedBand || !myBands.some(b => b.id === selectedBand))) {
-      setSelectedBand(myBands[0].id);
+    if (selectableBands.length > 0 && (!selectedBand || !selectableBands.some(b => b.id === selectedBand))) {
+      setSelectedBand(selectableBands[0].id);
     }
-  }, [myBands, selectedBand]);
+  }, [selectableBands, selectedBand]);
 
   useEffect(() => {
     if (!isAdmin && bookingMode === 'Block') setBookingMode('Self');
@@ -207,11 +225,16 @@ export const MemberSlot = () => {
         reg: user?.regNumber || '—'
       }];
     } else if (bookingMode === 'Bands') {
-      if (!myBands || myBands.length === 0) {
-        showToast('You are not a member of any band. Form or join a band first.', 'error');
+      if (!selectableBands || selectableBands.length === 0) {
+        showToast(
+          usingAllBandsForAdminSlot
+            ? 'No registered bands available to select.'
+            : 'You are not a member of any band. Form or join a band first.',
+          'error'
+        );
         return;
       }
-      const selectedBandObj = myBands.find(b => b.id === selectedBand) || myBands[0];
+      const selectedBandObj = selectableBands.find(b => b.id === selectedBand) || selectableBands[0];
       if (selectedBandObj?.members && selectedBandObj.members.length > 0) {
         resolvedMembers = selectedBandObj.members.map(m => ({
           name: m.name || m.memberName,
@@ -244,7 +267,7 @@ export const MemberSlot = () => {
       bookerReg:  user?.regNumber || '',
       blockReason: bookingMode === 'Block' ? blockReason.trim() : null,
       bandId:   bookingMode === 'Bands' ? selectedBand : null,
-      bandName: bookingMode === 'Bands' ? (myBands.find(b => b.id === selectedBand)?.name || '') : null,
+      bandName: bookingMode === 'Bands' ? (selectableBands.find(b => b.id === selectedBand)?.name || '') : null,
       membersInfo: resolvedMembers,
     });
 
@@ -350,18 +373,42 @@ export const MemberSlot = () => {
         {/* Rows */}
         {slotStatuses.map(({ slot, status, booker, reason }, idx) => {
           const s = STATUS_STYLES[status];
+          const isAdminSlot = ADMIN_EXTRA_SLOTS.includes(slot);
+          const isFirstAdminSlot = slot === ADMIN_EXTRA_SLOTS[0];
           return (
             <div
               key={idx}
               style={{
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
+                borderTop: isFirstAdminSlot ? '1px solid rgba(167, 139, 250, 0.35)' : undefined,
                 borderBottom: idx < slotStatuses.length - 1 ? '1px solid var(--blue-border)' : 'none',
-                background: idx % 2 === 0 ? 'rgba(15,23,42,0.6)' : 'rgba(15,23,42,0.4)'
+                borderLeft: isAdminSlot ? '3px solid rgba(167, 139, 250, 0.65)' : undefined,
+                background: isAdminSlot
+                  ? (idx % 2 === 0 ? 'rgba(139, 92, 246, 0.08)' : 'rgba(139, 92, 246, 0.05)')
+                  : (idx % 2 === 0 ? 'rgba(15,23,42,0.6)' : 'rgba(15,23,42,0.4)')
               }}
             >
-              <div style={{ padding: '10px 20px', color: 'var(--blue-sky)', fontWeight: 600, fontSize: '0.85rem', fontFamily: 'monospace', borderRight: '1px solid var(--blue-border)', alignSelf: 'center' }}>
-                {slot}
+              <div style={{ padding: '10px 20px', color: isAdminSlot ? '#c4b5fd' : 'var(--blue-sky)', fontWeight: 600, fontSize: '0.85rem', fontFamily: 'monospace', borderRight: '1px solid var(--blue-border)', alignSelf: 'center', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                <span>{slot}</span>
+                {isAdminSlot && (
+                  <span
+                    style={{
+                      fontFamily: 'var(--font-body)',
+                      fontSize: '0.68rem',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.4px',
+                      padding: '2px 7px',
+                      borderRadius: '999px',
+                      background: 'rgba(139, 92, 246, 0.16)',
+                      border: '1px solid rgba(167, 139, 250, 0.35)',
+                      color: '#ddd6fe'
+                    }}
+                  >
+                    Admin Only
+                  </span>
+                )}
               </div>
               <div style={{ padding: '8px 16px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                 <span style={{
@@ -521,21 +568,23 @@ export const MemberSlot = () => {
             </div>
           </div>
 
-          {/* Conditional: Band selector (Only bands user is a member of) */}
+          {/* Conditional: Band selector */}
           {bookingMode === 'Bands' && (
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#CBD5E1', marginBottom: '4px' }}>
-                Select Band
+                {usingAllBandsForAdminSlot ? 'Select Band (All Club Bands — Admin Slot)' : 'Select Band'}
               </label>
-              {myBands && myBands.length > 0 ? (
+              {selectableBands && selectableBands.length > 0 ? (
                 <select value={selectedBand} onChange={e => setSelectedBand(e.target.value)} className="input-field">
-                  {myBands.map(b => (
+                  {selectableBands.map(b => (
                     <option key={b.id} value={b.id}>{b.name}</option>
                   ))}
                 </select>
               ) : (
                 <div style={{ padding: '12px 16px', borderRadius: '8px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', color: '#f87171', fontSize: '0.85rem', lineHeight: '1.5' }}>
-                  You are not registered in any band roster yet. Please go to <strong>My Bands</strong> to form or join a band before booking under Bands mode.
+                  {usingAllBandsForAdminSlot
+                    ? 'No registered bands found.'
+                    : <>You are not registered in any band roster yet. Please go to <strong>My Bands</strong> to form or join a band before booking under Bands mode.</>}
                 </div>
               )}
             </div>

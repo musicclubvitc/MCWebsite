@@ -207,7 +207,7 @@ create policy "Admins and authenticated users can manage band members" on public
 create policy "Slot bookings viewable by everyone" on public.slot_bookings for select using (true);
 create policy "Authenticated users can book slots" on public.slot_bookings for insert with check (auth.role() = 'authenticated' or auth.uid() is not null);
 create policy "Admins or bookers can update bookings" on public.slot_bookings for update using (public.is_admin() or auth.role() = 'authenticated');
-create policy "Admins can delete bookings" on public.slot_bookings for delete using (public.is_admin());
+create policy "Admins or bookers can delete bookings" on public.slot_bookings for delete using (public.is_admin() or auth.role() = 'authenticated');
 
 -- 4. Instruments & Gear Inventory:
 -- Public can view gear; only admins can modify or add instruments.

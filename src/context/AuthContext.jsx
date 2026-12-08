@@ -1208,12 +1208,22 @@ export const AuthProvider = ({ children }) => {
 
     if (isSupabaseConfigured && supabase) {
       try {
-        await supabase.from('slot_bookings').delete().eq('id', bookingId);
+        const { error } = await supabase.from('slot_bookings').delete().eq('id', bookingId);
+        if (error) {
+          console.error("Delete booking error:", error);
+          showToast(`Failed to delete booking: ${error.message}`, "error");
+          fetchLiveBookings();
+          return;
+        }
       } catch (err) {
         console.error("Delete booking error:", err);
+        showToast("Failed to delete booking on server", "error");
+        fetchLiveBookings();
+        return;
       }
     }
 
+    showToast("Booking deleted", "info");
     notifyCrossTab('bookings');
   };
 
